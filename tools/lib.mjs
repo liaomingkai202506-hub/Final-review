@@ -150,11 +150,17 @@ export function checkboxIds(docId, markdown) {
  * 渲染整份文档。每个标题开启一个 <section data-slug>，直到遇到同级或更高级标题。
  * 返回 { html, headings:[{level,text,slug,checks:[id]}], checks:[{id,text}] }
  */
-export function renderDoc(docId, markdown, { linkMap = {} } = {}) {
-  // 兼容 CommonMark 对中文标点紧贴 **加粗** 两侧不识别的边界
-  const cleanMd = markdown
+function preprocessMd(markdown) {
+  return markdown
+    // 表格行内 $...$ 里的绝对值 | 改写为 \vert，避免被 GFM 表格错切为分列符
+    .replace(/^(\|.+)$/gm, (line) => line.replace(/\$([^$\n]+)\$/g, (_, tex) => `$${tex.replace(/(?<!\\)\|/g, '\\vert ')}$`))
+    // 兼容 CommonMark 对中文标点紧贴 **加粗** 两侧不识别的边界
     .replace(/\*\*([^*\n]+?[）)】》」’”！？。：；%])\*\*(?=[\u4e00-\u9fffA-Za-z0-9])/g, '<strong>$1</strong>')
     .replace(/(?<=[\u4e00-\u9fffA-Za-z0-9])\*\*([（(【《「‘“][^*\n]+?)\*\*/g, '<strong>$1</strong>');
+}
+
+export function renderDoc(docId, markdown, { linkMap = {} } = {}) {
+  const cleanMd = preprocessMd(markdown);
   const checks = checkboxIds(docId, cleanMd);
   const queue = checks.map((c) => c.id);
   const md = createMarked({ linkMap, checkQueue: queue });
@@ -234,7 +240,7 @@ function cardFromItem(text) {
 /** 从指定标题下的表格行和 “**术语**（中文）：定义” 列表项抽卡。 */
 export function extractCards(docId, markdown, matchers = []) {
   const md = createMarked();
-  const tokens = md.lexer(markdown);
+  const tokens = md.lexer(preprocessMd(markdown));
   const cards = [];
   const ids = new Set();
   const push = (front, back, source) => {
@@ -274,6 +280,42 @@ export function extractCards(docId, markdown, matchers = []) {
 export function renderCards(cards) {
   const md = createMarked();
   return cards.map((c) => ({ ...c, front: md.parseInline(c.front), back: md.parseInline(c.back) }));
+}
+
+/** 从已渲染文档 HTML 中精确抽取单个 <section data-slug="..."> 片段（保留同一套复选框 ID）。 */
+export function extractSectionHtml(docHtml, slug) {
+  const marker = `<section class="sec" data-slug="${slug}"`;
+  const start = docHtml.indexOf(marker);
+  if (start < 0) return '';
+  let depth = 0;
+  const re = /<\/?section\b/g;
+  re.lastIndex = start;
+  let m;
+  while ((m = re.exec(docHtml))) {
+    if (m[0] === '<section') depth++;
+    else depth--;
+    if (depth === 0) {
+      const end = docHtml.indexOf('>', m.index) + 1;
+      return docHtml.slice(start, end);
+    }
+  }
+  return '';
+}
+
+/** 生成每门课「考前 5 分钟急救页」HTML，引用缺失时抛错。 */
+export function buildCramHtml(subjectId, cfg, manifest, htmlByDocId) {
+  const byId = Object.fromEntries(manifest.docs.map((d) => [d.id, d]));
+  const parts = [];
+  for (const ref of cfg.sections) {
+    const doc = byId[ref.doc];
+    if (!doc) throw new Error(`急救页 ${subjectId} 引用了不存在的文档 ${ref.doc}`);
+    const h = doc.headings.find((x) => x.text.startsWith(ref.heading));
+    if (!h) throw new Error(`急救页 ${subjectId}：文档 ${ref.doc} 找不到标题 “${ref.heading}”`);
+    const frag = extractSectionHtml(htmlByDocId[ref.doc] || '', h.slug);
+    if (!frag) throw new Error(`急救页 ${subjectId}：提取 HTML 失败 ${ref.doc}#${h.slug}`);
+    parts.push(`<div class="cram-block" data-doc="${ref.doc}" data-slug="${h.slug}">${frag}</div>`);
+  }
+  return parts.join('\n');
 }
 
 /** 计划里的 {doc, heading} 引用 → slug。找不到就抛错。 */

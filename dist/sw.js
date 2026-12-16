@@ -1,5 +1,5 @@
 // Service Worker 模板：build-content.mjs 会填入版本号与预缓存清单。
-const CACHE_NAME = 'final-review-1htqkmm';
+const CACHE_NAME = 'final-review-nrhulc';
 const PRECACHE = [
  "./",
  "index.html",
@@ -9,12 +9,15 @@ const PRECACHE = [
  "src/components/pomodoro.js",
  "src/dates.js",
  "src/fsrs.js",
+ "src/icons.js",
  "src/main.js",
+ "src/quiz.js",
  "src/router.js",
  "src/store.js",
  "src/ui.js",
  "src/views/calendar.js",
  "src/views/cards.js",
+ "src/views/cram.js",
  "src/views/reader.js",
  "src/views/settings.js",
  "src/views/subjects.js",
@@ -37,6 +40,12 @@ const PRECACHE = [
  "content/docs/micro-vocab.html",
  "content/docs/psy-checklist.html",
  "content/docs/psy-frameworks.html",
+ "content/cram/acc.html",
+ "content/cram/bc.html",
+ "content/cram/fin.html",
+ "content/cram/law.html",
+ "content/cram/micro.html",
+ "content/cram/psy.html",
  "vendor/ts-fsrs.umd.js",
  "vendor/katex/katex.min.css",
  "vendor/katex/fonts/KaTeX_AMS-Regular.woff2",

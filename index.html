@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f7f4ff" />
+  <meta name="theme-color" content="#F5F4F0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="期末复习" />
-  <title>期末冲刺 · 学习与日常计划</title>
+  <title>手账复习 · 期末冲刺与日常计划</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -15,51 +15,50 @@
   <link rel="stylesheet" href="styles/app.css" />
 </head>
 <body>
-  <div class="bg-mesh" aria-hidden="true">
-    <span class="orb orb-1"></span>
-    <span class="orb orb-2"></span>
-    <span class="orb orb-3"></span>
-  </div>
-
   <div class="app-shell">
-    <!-- iPad 横屏 & 桌面端左侧栏 -->
-    <aside class="sidebar glass" aria-label="主导航">
+    <!-- iPad 横屏 & 桌面端固定左侧导览栏（Things 3 / Craft 风格） -->
+    <aside class="sidebar" aria-label="主导航">
       <div class="brand">
-        <div class="brand-mark">✨</div>
-        <div>
-          <div class="brand-title">期末冲刺</div>
-          <div class="brand-sub">Study &amp; Daily Planner</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         </div>
-        <button class="icon-btn" id="quick-theme" title="切换深浅色" aria-label="切换深浅色">🌙</button>
+        <div class="brand-meta">
+          <div class="brand-title">手账复习</div>
+          <div class="brand-sub">FINALS · PLANNER</div>
+        </div>
       </div>
 
-      <nav class="side-nav">
-        <a href="#/today" data-nav="today"><span>☀️</span><em>今天</em></a>
-        <a href="#/calendar" data-nav="calendar"><span>📅</span><em>日历</em></a>
-        <a href="#/subjects" data-nav="subjects"><span>📚</span><em>学科讲义</em></a>
-        <a href="#/cards" data-nav="cards"><span>🃏</span><em>复习卡</em></a>
-        <a href="#/settings" data-nav="settings"><span>⚙️</span><em>设置与备份</em></a>
+      <nav class="side-nav" id="side-nav">
+        <a href="#/today" data-nav="today"><span class="nav-ico" data-ico="today"></span><em>今天</em></a>
+        <a href="#/calendar" data-nav="calendar"><span class="nav-ico" data-ico="calendar"></span><em>日历</em></a>
+        <a href="#/subjects" data-nav="subjects"><span class="nav-ico" data-ico="book"></span><em>学科讲义</em></a>
+        <a href="#/cards" data-nav="cards"><span class="nav-ico" data-ico="cards"></span><em>翻卡与速测</em></a>
+        <a href="#/cram" data-nav="cram"><span class="nav-ico" data-ico="zap"></span><em>考前急救</em></a>
+        <a href="#/settings" data-nav="settings"><span class="nav-ico" data-ico="sliders"></span><em>统计与设置</em></a>
       </nav>
 
-      <div class="side-exam glass" id="sidebar-exam"></div>
+      <div class="side-footer">
+        <div class="side-exam" id="sidebar-exam"></div>
+        <div class="theme-dots" id="sidebar-themes" aria-label="快速切换主题"></div>
+      </div>
     </aside>
 
     <!-- 主内容区 -->
     <main class="app-main" id="app-main">
-      <section class="page"><div class="card glass" style="padding:28px;text-align:center">正在载入你的 6 科复习空间...</div></section>
+      <section class="page"><div class="card surface" style="padding:28px;text-align:center;color:var(--muted)">正在载入 6 科学习资料…</div></section>
     </main>
 
-    <!-- iPad 竖屏 & 手机端底部导航栏 -->
-    <nav class="bottom-nav glass" aria-label="底部导航">
-      <a href="#/today" data-nav="today"><span>☀️</span><em>今天</em></a>
-      <a href="#/calendar" data-nav="calendar"><span>📅</span><em>日历</em></a>
-      <a href="#/subjects" data-nav="subjects"><span>📚</span><em>学科</em></a>
-      <a href="#/cards" data-nav="cards"><span>🃏</span><em>复习卡</em></a>
-      <a href="#/settings" data-nav="settings"><span>⚙️</span><em>设置</em></a>
+    <!-- iPad 竖屏 & 手机端底部标签栏 -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="底部导航">
+      <a href="#/today" data-nav="today"><span class="nav-ico" data-ico="today"></span><em>今天</em></a>
+      <a href="#/calendar" data-nav="calendar"><span class="nav-ico" data-ico="calendar"></span><em>日历</em></a>
+      <a href="#/subjects" data-nav="subjects"><span class="nav-ico" data-ico="book"></span><em>学科</em></a>
+      <a href="#/cards" data-nav="cards"><span class="nav-ico" data-ico="cards"></span><em>刷题卡</em></a>
+      <a href="#/cram" data-nav="cram"><span class="nav-ico" data-ico="zap"></span><em>急救</em></a>
+      <a href="#/settings" data-nav="settings"><span class="nav-ico" data-ico="sliders"></span><em>更多</em></a>
     </nav>
   </div>
 
-  <!-- 全局浮动番茄钟 -->
   <div id="pomo-root"></div>
 
   <script src="vendor/ts-fsrs.umd.js"></script>

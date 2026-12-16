@@ -1,4 +1,4 @@
-// UI 辅助函数：转义、环形进度条、轻提示、完成彩纸动效。
+// UI 辅助函数：转义、环形进度条、轻提示、克制庆祝动效、学科标签。
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -6,7 +6,7 @@ export function esc(s) {
   }[c]));
 }
 
-export function progressRing(pct, { size = 48, stroke = 4.5, color = 'var(--accent)', label = '' } = {}) {
+export function progressRing(pct, { size = 50, stroke = 4, color = 'var(--accent)', label = '' } = {}) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, pct));
@@ -21,6 +21,10 @@ export function progressRing(pct, { size = 48, stroke = 4.5, color = 'var(--acce
       <span class="ring-label">${esc(label || `${Math.round(clamped)}%`)}</span>
     </div>
   `;
+}
+
+export function subPill(sub, extra = '') {
+  return `<span class="sub-badge" style="--sub:${sub.color}"><i class="sub-dot" style="background:${sub.color}"></i>${esc(sub.name)}${extra ? ' ' + esc(extra) : ''}</span>`;
 }
 
 let toastTimer = null;
@@ -38,22 +42,21 @@ export function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-/** 轻轻撒几颗彩色星星，勾选完任务时有小小成就感 */
-export function sparkle(x, y, color = '#ff7a85') {
-  const colors = [color, '#f5a524', '#14b8a6', '#8b5cf6', '#3b82f6'];
-  const count = 12;
-  for (let i = 0; i < count; i++) {
+/** 轻量纸屑动效（打卡完成 / 考完通关盖章） */
+export function sparkle(x, y, color = '#2563EB', burst = 10) {
+  const colors = [color, '#D64958', '#C87612', '#0F8578', '#2563EB', '#2B8A56'];
+  for (let i = 0; i < burst; i++) {
     const dot = document.createElement('span');
     dot.className = 'spark';
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-    const dist = 26 + Math.random() * 34;
+    const angle = (Math.PI * 2 * i) / burst + (Math.random() - 0.5) * 0.45;
+    const dist = (burst > 14 ? 50 : 24) + Math.random() * (burst > 14 ? 90 : 30);
     dot.style.left = `${x}px`;
     dot.style.top = `${y}px`;
     dot.style.background = colors[i % colors.length];
     dot.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
     dot.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
     document.body.appendChild(dot);
-    setTimeout(() => dot.remove(), 650);
+    setTimeout(() => dot.remove(), 700);
   }
 }
 
@@ -67,3 +70,10 @@ export function checkProgress(ids, store) {
   for (const id of ids) if (store.isChecked(id)) done++;
   return { done, total: ids.length, pct: Math.round((done / ids.length) * 100) };
 }
+
+export const THEMES = [
+  { id: 'paper', name: '晨纸白', desc: '温和米白纸面，Things 3 质感', bg: '#F5F4F0', accent: '#2563EB', meta: '#F5F4F0' },
+  { id: 'matcha', name: '抹茶书房', desc: '浅米绿宣纸配墨绿，久看不累', bg: '#F2F5F0', accent: '#2D6A4F', meta: '#F2F5F0' },
+  { id: 'blush', name: '奶油樱纸', desc: '淡奶杏与豆沙玫瑰，柔和治愈', bg: '#FAF4F2', accent: '#C04B62', meta: '#FAF4F2' },
+  { id: 'graphite', name: '深夜墨石', desc: '暖炭黑石墨表面，夜间护眼', bg: '#131312', accent: '#60A5FA', meta: '#131312' },
+];

@@ -5,19 +5,69 @@ const SK = 'D:/Antigravity学习/.agents/skills/';
 const BRAIN = 'C:/Users/KAI L/.gemini/antigravity/brain/';
 
 export const subjects = [
-  { id: 'bc', name: '商业传意', en: 'Business Communication', code: 'BCOM009', emoji: '💬', color: '#ff7a85',
+  { id: 'bc', name: '商业传意', en: 'Business Communication', code: 'BCOM009', short: '商传', color: '#D64958',
     exam: { start: '2026-12-31T10:00', end: '2026-12-31T13:00' } },
-  { id: 'fin', name: '财务学原理', en: 'Principles of Finance', code: 'FIN', emoji: '💰', color: '#e08600',
+  { id: 'fin', name: '财务学原理', en: 'Principles of Finance', code: 'FIN', short: '财务', color: '#C87612',
     exam: { start: '2027-01-04T19:00', end: '2027-01-04T22:00' } },
-  { id: 'micro', name: '微观经济学', en: 'Microeconomics', code: 'ECON', emoji: '📈', color: '#14b8a6',
+  { id: 'micro', name: '微观经济学', en: 'Microeconomics', code: 'ECON', short: '微观', color: '#0F8578',
     exam: { start: '2027-01-05T15:00', end: '2027-01-05T18:00' } },
-  { id: 'psy', name: '管理心理学', en: 'Managerial Psychology', code: 'BCOM108', emoji: '🧠', color: '#8b5cf6',
+  { id: 'psy', name: '管理心理学', en: 'Managerial Psychology', code: 'BCOM108', short: '管理心理', color: '#6E56CF',
     exam: { start: '2027-01-06T15:00', end: '2027-01-06T18:00' } },
-  { id: 'law', name: '企业法律环境', en: 'Legal Environment of Business', code: 'BCOM010', emoji: '⚖️', color: '#3b82f6',
+  { id: 'law', name: '企业法律环境', en: 'Legal Environment of Business', code: 'BCOM010', short: '企业法律', color: '#2563EB',
     exam: { start: '2027-01-07T10:00', end: '2027-01-07T13:00' } },
-  { id: 'acc', name: '管理会计', en: 'Managerial Accounting', code: 'ACCT', emoji: '📊', color: '#22c55e',
+  { id: 'acc', name: '管理会计', en: 'Managerial Accounting', code: 'ACCT', short: '管会', color: '#2B8A56',
     exam: { start: '2027-01-08T10:00', end: '2027-01-08T13:00' } },
 ];
+
+// 每门课「考前 5 分钟急救页」：只抽取最浓缩的抢分弹药
+export const cramSheets = {
+  bc: {
+    subtitle: '考务红线 · 时间分配 · 简答不丢分铁律',
+    sections: [
+      { doc: 'bc-checklist', heading: '阶段零' },
+      { doc: 'bc-focus', heading: '3. 简答题核心评分红线' },
+      { doc: 'bc-checklist', heading: '第一优先级' },
+    ],
+  },
+  fin: {
+    subtitle: '核心公式 + 计算器按键 · 课件勘误 · 10 大丢分陷阱',
+    sections: [
+      { doc: 'fin-checklist', heading: '三、核心公式' },
+      { doc: 'fin-checklist', heading: '四、课件原版勘误提醒' },
+      { doc: 'fin-checklist', heading: '五、考场 10 大高频丢分陷阱' },
+    ],
+  },
+  micro: {
+    subtitle: '28 组官方符号 · 核心公式判定条件 · 选择题十大避坑',
+    sections: [
+      { doc: 'micro-formulas', heading: '第零部分' },
+      { doc: 'micro-formulas', heading: '第一部分' },
+      { doc: 'micro-guide', heading: '1. 选择题' },
+    ],
+  },
+  psy: {
+    subtitle: '15 个高频缩写 · 高危易混概念辨析 · 案例题检查表',
+    sections: [
+      { doc: 'psy-checklist', heading: '三、15 个高频缩写' },
+      { doc: 'psy-checklist', heading: '四、高危易混概念' },
+      { doc: 'psy-checklist', heading: '五、案例分析题答题检查表' },
+    ],
+  },
+  law: {
+    subtitle: '高频数字与期限速背 · 仲裁调解诉讼终极对比 · 课件勘误',
+    sections: [
+      { doc: 'law-checklist', heading: '三、全课程高频数字' },
+      { doc: 'law-checklist', heading: '表 8：仲裁' },
+      { doc: 'law-checklist', heading: '五、课件勘误' },
+    ],
+  },
+  acc: {
+    subtitle: '三大类必背会计分录 · 6 组最容易背串的核心指标',
+    sections: [
+      { doc: 'acc-checklist', heading: '四、考前 5 分钟速查' },
+    ],
+  },
+};
 
 // cards: 从哪些标题（前缀匹配）下面抽复习卡
 export const docs = [

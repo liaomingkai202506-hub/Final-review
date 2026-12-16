@@ -1,12 +1,12 @@
 {
-  "name": "期末冲刺 · 学习与日常计划",
+  "name": "手账复习 · 期末冲刺与日常计划",
   "short_name": "期末复习",
-  "description": "6 门期末学科讲义阅读、勾选清单、FSRS 智能复习卡与日常计划日历，支持 iPad 离线使用。",
+  "description": "6 门期末学科讲义阅读、勾选清单、FSRS 翻卡与速测刷题、考前急救与日常计划，支持 iPad 离线使用。",
   "start_url": "./#/today",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f4ff",
-  "theme_color": "#f7f4ff",
+  "background_color": "#F5F4F0",
+  "theme_color": "#F5F4F0",
   "lang": "zh-CN",
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

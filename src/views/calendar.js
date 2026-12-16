@@ -1,10 +1,11 @@
-// 「日历」视图：月视图 + 考试日高亮 + 每日详情与自定义日程添加。
+// 「日历」视图：克制清晰的月视图 + 考试标注 + 选中日日程管理。
 import {
   dateKey, parseDateKey, formatDateCN, shortDate, monthGrid,
   sessionsOn, examStatus, formatDuration,
 } from '../dates.js';
 import { docUrl } from '../router.js';
-import { esc, subjectMap, sparkle, toast } from '../ui.js';
+import { esc, subjectMap, subPill, sparkle, toast } from '../ui.js';
+import { icon } from '../icons.js';
 
 let viewYear = null;
 let viewMonth = null;
@@ -32,19 +33,18 @@ export function renderCalendar(container, { data, store, param }) {
   const cells = monthGrid(viewYear, viewMonth);
   const weekLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
-  // 考试总览条
   const examsBar = data.subjects.map((sub) => {
     const d = sub.exam.start.slice(0, 10);
     const st = examStatus(sub, now);
+    const cleared = store.isCleared(sub.id);
     return `
-      <button class="cal-exam-pill glass ${st.state}" style="--sub:${sub.color}" data-pick-exam="${d}">
-        <span>${sub.emoji} ${esc(sub.name)}</span>
-        <strong>${shortDate(d)}</strong>
-        <small>${esc(st.label)}</small>
+      <button class="cal-exam-pill ${cleared || st.state === 'done' ? 'done' : ''}" style="--sub:${sub.color}" data-pick-exam="${d}">
+        <span>${esc(sub.name)}</span>
+        <strong class="num">${shortDate(d)}</strong>
+        <small>${cleared ? '已通关' : esc(st.label)}</small>
       </button>`;
   }).join('');
 
-  // 日历格子
   const cellsHtml = cells.map((cell) => {
     const items = sessionsOn(data.plan, cell.key);
     const exams = items.filter((x) => x.kind === 'exam');
@@ -63,40 +63,42 @@ export function renderCalendar(container, { data, store, param }) {
         <div class="cal-badges">
           ${exams.map((ex) => {
             const sub = sMap[ex.subject];
-            return `<span class="cal-exam-dot" style="background:${sub.color}">🎯 ${esc(sub.name.slice(0, 2))}</span>`;
+            return `<span class="cal-exam-dot" style="background:${sub.color}">考 · ${esc(sub.short || sub.name.slice(0, 2))}</span>`;
           }).join('')}
           ${studies.map((st) => {
             const sub = sMap[st.subject];
             const done = store.isSessionDone(st.id);
-            return `<span class="cal-study-pill ${done ? 'done' : ''}" style="--sub:${sub.color}">${sub.emoji} ${esc(sub.name.slice(0, 2))}</span>`;
+            return `<span class="cal-study-pill ${done ? 'done' : ''}" style="--sub:${sub.color}">${esc(sub.short || sub.name.slice(0, 2))}</span>`;
           }).join('')}
         </div>
         ${tasks.length ? `<div class="cal-task-dots">${tasks.slice(0, 4).map((t) => `<i class="${t.done ? 'done' : ''}"></i>`).join('')}</div>` : ''}
       </button>`;
   }).join('');
 
-  // 选中日期详情
   const selItems = sessionsOn(data.plan, selectedDate);
   const selExams = selItems.filter((x) => x.kind === 'exam');
   const selStudies = selItems.filter((x) => x.kind === 'study');
   const selTasks = store.tasksOn(selectedDate);
 
   const detailHtml = `
-    <div class="cal-detail glass card">
+    <div class="cal-detail card">
       <div class="cal-detail-head">
         <div>
-          <div class="muted small">${selectedDate === today ? '今天' : selectedDate}</div>
+          <div class="muted small num">${selectedDate === today ? '今天' : selectedDate}</div>
           <h2>${formatDateCN(selectedDate)}</h2>
         </div>
-        <a class="chip" href="#/today/${selectedDate}">在「今天」打开 →</a>
+        <a class="chip" href="#/today/${selectedDate}">在「今天」打开</a>
       </div>
 
       ${selExams.map((ex) => {
         const sub = sMap[ex.subject];
         return `
           <div class="cal-item exam" style="--sub:${sub.color}">
-            <div class="cal-item-title">🎯 ${sub.emoji} ${esc(ex.title)}</div>
-            <div class="muted small">${esc(ex.start)} – ${esc(ex.end)}</div>
+            <div class="cal-item-row">
+              <div class="cal-item-title">${esc(ex.title)}</div>
+              <a class="btn sm ghost" href="#/cram/${sub.id}">${icon('zap', { size: 13 })} 急救</a>
+            </div>
+            <div class="muted small num">${esc(ex.start)} – ${esc(ex.end)}</div>
           </div>`;
       }).join('')}
 
@@ -108,60 +110,63 @@ export function renderCalendar(container, { data, store, param }) {
         return `
           <div class="cal-item study ${done ? 'done' : ''}" style="--sub:${sub.color}">
             <div class="cal-item-row">
-              <span class="sub-badge" style="--sub:${sub.color}">${sub.emoji} ${esc(sub.name)}</span>
+              ${subPill(sub)}
               <span class="muted small">${s.when ? esc(s.when) + ' · ' : ''}${formatDuration(s.minutes)}</span>
             </div>
             <div class="cal-item-title">${esc(s.title)}</div>
             <div class="cal-item-actions">
-              <a class="btn primary sm" style="--btn-bg:${sub.color}" href="${href}">去复习 →</a>
+              <a class="btn primary sm" style="--btn-bg:${sub.color}" href="${href}">去复习</a>
               <button class="btn ghost sm" data-cal-toggle-session="${s.id}">${done ? '✓ 已打卡' : '标记完成'}</button>
             </div>
           </div>`;
       }).join('')}
 
-      ${!selExams.length && !selStudies.length ? `<div class="muted small" style="padding:8px 0">当日无排定考试或冲刺复习</div>` : ''}
+      ${!selExams.length && !selStudies.length ? `<div class="muted small" style="padding:6px 0">当日无排定考试或冲刺任务</div>` : ''}
 
       <div class="cal-divider"></div>
       <div class="sec-head">
-        <h3>✨ 当日日常安排</h3>
-        <span class="muted small">${selTasks.length} 项</span>
+        <h3>当日日程 / 待办</h3>
+        <span class="muted small num">${selTasks.length} 项</span>
       </div>
-      <form class="todo-form compact" id="cal-todo-form">
-        <input type="text" name="title" placeholder="为 ${shortDate(selectedDate)} 添加日程..." autocomplete="off" required />
+      <form class="todo-form" id="cal-todo-form">
+        <input type="text" name="title" placeholder="为 ${shortDate(selectedDate)} 添加安排…" autocomplete="off" required />
         <input type="time" name="time" class="time-input" aria-label="时间" />
         <button type="submit" class="btn primary sm">添加</button>
       </form>
       <div class="todo-list">
         ${selTasks.length ? selTasks.map((t) => `
-          <div class="todo-row ${t.done ? 'done' : ''}">
+          <div class="todo-row prio-${t.priority || 'med'} ${t.done ? 'done' : ''}">
             <button class="todo-check" data-cal-toggle-task="${t.id}">${t.done ? '✓' : ''}</button>
             <div class="todo-main">
               <span class="todo-title">${esc(t.title)}</span>
-              ${t.time ? `<span class="todo-time">🕒 ${esc(t.time)}</span>` : ''}
+              ${t.time ? `<span class="muted small num">${esc(t.time)}</span>` : ''}
             </div>
-            <button class="icon-btn del" data-cal-del-task="${t.id}">✕</button>
+            <button class="icon-btn del" data-cal-del-task="${t.id}">${icon('x', { size: 14 })}</button>
           </div>`).join('') : '<div class="todo-empty">暂无日常待办</div>'}
       </div>
     </div>`;
 
   container.innerHTML = `
     <section class="page calendar-page">
-      <div class="sec-head">
-        <h1>📅 复习日历与日程</h1>
+      <div class="page-head">
+        <div>
+          <div class="page-kicker">SCHEDULE</div>
+          <h1>复习日历与日程</h1>
+        </div>
         <div class="date-nav-group">
-          <button class="chip" data-cal-jump="2026-12">2026年12月</button>
-          <button class="chip" data-cal-jump="2027-01">2027年1月</button>
+          <button class="chip ${viewYear === 2026 && viewMonth === 11 ? 'active' : ''}" data-cal-jump="2026-12">2026年12月</button>
+          <button class="chip ${viewYear === 2027 && viewMonth === 0 ? 'active' : ''}" data-cal-jump="2027-01">2027年1月</button>
         </div>
       </div>
 
       <div class="cal-exams-bar">${examsBar}</div>
 
       <div class="cal-layout">
-        <div class="cal-board glass card">
+        <div class="cal-board card">
           <div class="cal-nav">
-            <button class="icon-btn" data-cal-shift="-1" aria-label="上个月">‹</button>
+            <button class="icon-btn sm" data-cal-shift="-1" aria-label="上个月">${icon('arrowLeft', { size: 15 })}</button>
             <h2>${viewYear} 年 ${viewMonth + 1} 月</h2>
-            <button class="icon-btn" data-cal-shift="1" aria-label="下个月">›</button>
+            <button class="icon-btn sm" data-cal-shift="1" aria-label="下个月">${icon('arrowRight', { size: 15 })}</button>
           </div>
           <div class="cal-weekdays">${weekLabels.map((w) => `<span>周${w}</span>`).join('')}</div>
           <div class="cal-grid">${cellsHtml}</div>
@@ -218,9 +223,9 @@ export function renderCalendar(container, { data, store, param }) {
     btn.addEventListener('click', () => {
       const done = store.toggleSession(btn.dataset.calToggleSession);
       if (done) {
-        const rect = btn.getBoundingClientRect();
-        sparkle(rect.left + rect.width / 2, rect.top);
-        toast('🎉 复习打卡完成！');
+        const r = btn.getBoundingClientRect();
+        sparkle(r.left + r.width / 2, r.top);
+        toast('复习任务已打卡');
       }
       renderCalendar(container, { data, store });
     });
@@ -229,24 +234,17 @@ export function renderCalendar(container, { data, store, param }) {
   container.querySelector('#cal-todo-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const added = store.addTask({ date: selectedDate, title: fd.get('title'), time: fd.get('time'), tag: '日常' });
-    if (added) {
+    if (store.addTask({ date: selectedDate, title: fd.get('title'), time: fd.get('time'), tag: '日常' })) {
       toast(`已添加到 ${shortDate(selectedDate)}`);
       renderCalendar(container, { data, store });
     }
   });
 
   container.querySelectorAll('[data-cal-toggle-task]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      store.toggleTask(btn.dataset.calToggleTask);
-      renderCalendar(container, { data, store });
-    });
+    btn.addEventListener('click', () => { store.toggleTask(btn.dataset.calToggleTask); renderCalendar(container, { data, store }); });
   });
 
   container.querySelectorAll('[data-cal-del-task]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      store.deleteTask(btn.dataset.calDelTask);
-      renderCalendar(container, { data, store });
-    });
+    btn.addEventListener('click', () => { store.deleteTask(btn.dataset.calDelTask); renderCalendar(container, { data, store }); });
   });
 }

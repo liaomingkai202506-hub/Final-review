@@ -1,30 +1,30 @@
-// 全局浮动番茄钟：切换页面不断时，完成后轻柔提示音并记录今日专注时长。
+// 全局悬浮番茄钟：极简线性图标 + 温和提示音，切换页面不断时。
 import { dateKey } from '../dates.js';
 import { toast, sparkle } from '../ui.js';
+import { icon } from '../icons.js';
 
 function chime() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
-    const notes = [523.25, 659.25, 783.99];
-    notes.forEach((freq, idx) => {
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.16 + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + idx * 0.16 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.5);
       osc.connect(gain).connect(ctx.destination);
       osc.start(ctx.currentTime + idx * 0.16);
-      osc.stop(ctx.currentTime + idx * 0.16 + 0.6);
+      osc.stop(ctx.currentTime + idx * 0.16 + 0.55);
     });
   } catch { /* audio blocked */ }
 }
 
 export function mountPomodoro(rootEl, store) {
-  let mode = 'focus'; // 'focus' | 'break'
+  let mode = 'focus';
   let durationSec = (store.get().prefs.focusMin || 25) * 60;
   let remaining = durationSec;
   let running = false;
@@ -51,11 +51,11 @@ export function mountPomodoro(rootEl, store) {
     if (mode === 'focus') {
       const mins = Math.round(durationSec / 60);
       store.addFocusMinutes(dateKey(), mins);
-      toast(`🎉 完成 ${mins} 分钟专注！休息一下吧`);
-      sparkle(window.innerWidth - 60, window.innerHeight - 90, '#14b8a6');
+      toast(`完成 ${mins} 分钟专注，休息一下`);
+      sparkle(window.innerWidth - 60, window.innerHeight - 90, '#2D6A4F', 14);
       setMode('break', store.get().prefs.breakMin || 5);
     } else {
-      toast('☕ 休息结束，准备下一轮专注');
+      toast('休息结束，可以开启下一轮专注');
       setMode('focus', store.get().prefs.focusMin || 25);
     }
     render();
@@ -101,10 +101,10 @@ export function mountPomodoro(rootEl, store) {
     const pct = durationSec ? ((durationSec - remaining) / durationSec) * 100 : 0;
     rootEl.innerHTML = `
       <div class="pomo-wrap ${open ? 'open' : ''} ${running ? 'running' : ''}">
-        <div class="pomo-panel glass">
+        <div class="pomo-panel surface">
           <div class="pomo-head">
-            <span class="pomo-badge ${mode}">${mode === 'focus' ? '🍅 专注模式' : '☕ 短暂休息'}</span>
-            <button class="icon-btn" data-act="close" aria-label="收起">✕</button>
+            <span class="pomo-badge ${mode}">${icon('clock', { size: 15 })} ${mode === 'focus' ? '专注计时' : '短暂休息'}</span>
+            <button class="icon-btn sm" data-act="close" aria-label="收起">${icon('x', { size: 15 })}</button>
           </div>
           <div class="pomo-clock" data-pomo-time>${fmt(remaining)}</div>
           <div class="pomo-bar"><div class="pomo-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
@@ -112,7 +112,7 @@ export function mountPomodoro(rootEl, store) {
             <button class="chip ${mode === 'focus' && durationSec === 1500 ? 'active' : ''}" data-preset="focus:25">25m</button>
             <button class="chip ${mode === 'focus' && durationSec === 2700 ? 'active' : ''}" data-preset="focus:45">45m</button>
             <button class="chip ${mode === 'focus' && durationSec === 900 ? 'active' : ''}" data-preset="focus:15">15m</button>
-            <button class="chip ${mode === 'break' && durationSec === 300 ? 'active' : ''}" data-preset="break:5">休息5m</button>
+            <button class="chip ${mode === 'break' && durationSec === 300 ? 'active' : ''}" data-preset="break:5">休5m</button>
           </div>
           <div class="pomo-actions">
             <button class="btn primary" data-act="toggle">${running ? '暂停' : '开始专注'}</button>
@@ -120,10 +120,10 @@ export function mountPomodoro(rootEl, store) {
           </div>
           <div class="pomo-foot">今日已专注 <strong>${todayMins}</strong> 分钟</div>
         </div>
-        <button class="pomo-fab glass" data-act="open" aria-label="番茄钟">
+        <button class="pomo-fab surface" data-act="open" aria-label="专注计时器">
           <span class="pomo-dot"></span>
-          <span>🍅</span>
-          <span class="pomo-fab-time" data-pomo-time>${running ? fmt(remaining) : '番茄钟'}</span>
+          ${icon('clock', { size: 16 })}
+          <span class="pomo-fab-time" data-pomo-time>${running ? fmt(remaining) : '计时'}</span>
         </button>
       </div>
     `;

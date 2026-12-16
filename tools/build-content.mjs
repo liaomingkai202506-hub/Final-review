@@ -2,9 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { subjects, docs } from './sources.mjs';
+import { subjects, docs, cramSheets } from './sources.mjs';
 import { plan } from './plan.mjs';
-import { renderDoc, extractCards, renderCards, resolvePlan, hash } from './lib.mjs';
+import { renderDoc, extractCards, renderCards, resolvePlan, buildCramHtml, hash } from './lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 在 Cloudflare 等云端构建环境没有本地 D 盘源讲义时，直接复用已提交的 dist/
@@ -15,15 +15,18 @@ if (!fs.existsSync(docs[0].src) && fs.existsSync(path.join(root, 'dist', 'index.
 const out = path.join(root, 'content');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
+fs.mkdirSync(path.join(out, 'cram'), { recursive: true });
 
 const linkMap = Object.fromEntries(docs.map((d) => [path.basename(d.src), d.id]));
 const manifestDocs = [];
+const htmlByDocId = {};
 let cards = [];
 let fingerprint = '';
 
 for (const d of docs) {
   const md = fs.readFileSync(d.src, 'utf8').replace(/\r\n/g, '\n');
   const { html, headings, checks } = renderDoc(d.id, md, { linkMap });
+  htmlByDocId[d.id] = html;
   fs.writeFileSync(path.join(out, 'docs', `${d.id}.html`), html);
   fingerprint += hash(html);
   manifestDocs.push({
@@ -41,12 +44,19 @@ for (const d of docs) {
 
 const manifest = { docs: manifestDocs };
 const resolved = resolvePlan(plan, manifest);
+const cramMeta = {};
+for (const [subId, cfg] of Object.entries(cramSheets)) {
+  const cramHtml = buildCramHtml(subId, cfg, manifest, htmlByDocId);
+  fs.writeFileSync(path.join(out, 'cram', `${subId}.html`), cramHtml);
+  fingerprint += hash(cramHtml);
+  cramMeta[subId] = { subtitle: cfg.subtitle, count: cfg.sections.length };
+}
 const uiFiles = [...walk(path.join(root, 'styles')), ...walk(path.join(root, 'src'))].sort();
 const uiHash = uiFiles.map((f) => hash(fs.readFileSync(path.join(root, f), 'utf8'))).join('');
 const version = hash(fingerprint + JSON.stringify(resolved) + JSON.stringify(cards) + uiHash);
-const data = { version, builtAt: new Date().toISOString(), subjects, docs: manifestDocs, plan: resolved, cards };
+const data = { version, builtAt: new Date().toISOString(), subjects, docs: manifestDocs, plan: resolved, cards, cram: cramMeta };
 fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(data));
-console.log(`\n共 ${cards.length} 张卡，${resolved.length} 个计划条目，版本 ${version}`);
+console.log(`\n共 ${cards.length} 张卡，${resolved.length} 个计划条目，6 份考前急救页，版本 ${version}`);
 
 // vendor
 const nm = path.join(root, 'node_modules');
@@ -67,7 +77,7 @@ const swTpl = path.join(root, 'sw.template.js');
 if (fs.existsSync(swTpl)) {
   const shell = ['./', 'index.html', 'manifest.webmanifest', 'content/data.json',
     ...walk(path.join(root, 'styles')), ...walk(path.join(root, 'src')), ...walk(path.join(root, 'icons')),
-    ...walk(path.join(out, 'docs')), 'vendor/ts-fsrs.umd.js', 'vendor/katex/katex.min.css',
+    ...walk(path.join(out, 'docs')), ...walk(path.join(out, 'cram')), 'vendor/ts-fsrs.umd.js', 'vendor/katex/katex.min.css',
     ...walk(path.join(vendor, 'katex', 'fonts')).filter((f) => f.endsWith('.woff2'))];
   const sw = fs.readFileSync(swTpl, 'utf8').replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(shell, null, 1));
   fs.writeFileSync(path.join(root, 'sw.js'), sw);
