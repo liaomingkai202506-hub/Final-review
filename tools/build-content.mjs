@@ -7,6 +7,11 @@ import { plan } from './plan.mjs';
 import { renderDoc, extractCards, renderCards, resolvePlan, hash } from './lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// 在 Cloudflare 等云端构建环境没有本地 D 盘源讲义时，直接复用已提交的 dist/
+if (!fs.existsSync(docs[0].src) && fs.existsSync(path.join(root, 'dist', 'index.html'))) {
+  console.log('检测到云端环境，直接使用已打包的 dist/ 目录。');
+  process.exit(0);
+}
 const out = path.join(root, 'content');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
