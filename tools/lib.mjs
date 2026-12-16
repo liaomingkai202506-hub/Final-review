@@ -150,8 +150,22 @@ export function checkboxIds(docId, markdown) {
  * 渲染整份文档。每个标题开启一个 <section data-slug>，直到遇到同级或更高级标题。
  * 返回 { html, headings:[{level,text,slug,checks:[id]}], checks:[{id,text}] }
  */
-function preprocessMd(markdown) {
+export function cleanStudyMarkdown(markdown) {
   return markdown
+    // 把 "- [ ] 核对核心课件：..." 这种不能直接学的伪勾选项改为紧凑课件参考行
+    .replace(/^[ \t]*[-*]\s+\[[ xX]\]\s*核对核心课件[：:]\s*(.+)$/gm, '> **相关课件要点**：$1')
+    // 清理无用的本地录音时间戳、Excel 编号、本地聊天提示等元噪音
+    .replace(/[（(]\s*(?:录音|注[：:]\s*录音)[^）)\n]*[）)]/g, '')
+    .replace(/[（(]\s*来源[：:][^）)\n]*audio[^）)\n]*[）)]/gi, '')
+    .replace(/[（(]\s*(?:对齐\s*(?:Excel|文件\s*1)|配合你的两个\s*Excel)[^）)\n]*[）)]/gi, '')
+    .replace(/[（(]\s*见\s*`?audio[^）)\n]*[）)]/gi, '')
+    .replace(/[（(]\s*直接在这个聊天里告诉我[^）)\n]*[）)]/g, '')
+    .replace(/｜\s*注[：:]\s*录音未收录/g, '')
+    .replace(/\s+([，。；])/g, '$1');
+}
+
+function preprocessMd(markdown) {
+  return cleanStudyMarkdown(markdown)
     // 表格行内 $...$ 里的绝对值 | 改写为 \vert，避免被 GFM 表格错切为分列符
     .replace(/^(\|.+)$/gm, (line) => line.replace(/\$([^$\n]+)\$/g, (_, tex) => `$${tex.replace(/(?<!\\)\|/g, '\\vert ')}$`))
     // 兼容 CommonMark 对中文标点紧贴 **加粗** 两侧不识别的边界
@@ -159,7 +173,145 @@ function preprocessMd(markdown) {
     .replace(/(?<=[\u4e00-\u9fffA-Za-z0-9])\*\*([（(【《「‘“][^*\n]+?)\*\*/g, '<strong>$1</strong>');
 }
 
-export function renderDoc(docId, markdown, { linkMap = {} } = {}) {
+function makeSlideBtn(sub, deck, pages, label) {
+  return `<button type="button" class="slide-ref" data-slide-sub="${sub}" data-slide-deck="${deck}" data-slide-pages="${pages}">${label}</button>`;
+}
+
+function normalizeDeck(numStr) {
+  if (numStr === '56') return 'CH56';
+  return `CH${parseInt(numStr, 10)}`;
+}
+
+function deckExists(slideIndex, deck, pagesStr) {
+  const d = slideIndex?.[deck];
+  if (!d) return false;
+  if (!pagesStr || pagesStr === '1') return d.count > 0;
+  const first = String(pagesStr).split(/[–\-]/)[0];
+  return Boolean(d.pages?.[first]);
+}
+
+/**
+ * 把已渲染 HTML 中的课件页码引用（如 CH11 - STUDENT.pptx, p.18-19 / Ch.05 S11 / Ch.4 p.30 / S5-S15）
+ * 转换成可点击的 <button class="slide-ref">，只在对应课件索引里确实存在该页时才生成按钮。
+ */
+export function linkSlideRefs(html, subjectId, slideIndex) {
+  if (!slideIndex || !Object.keys(slideIndex).length) return html;
+
+  // 逐段处理，记住当前所在章节上下文（例如 Chapter 06 -> CH6）
+  let curDeck = null;
+  // 按 HTML 标签拆开，只替换非链接/非按钮/非数学块文本及特定 <code>...</code>
+  const out = [];
+  let i = 0;
+  const reTag = /<h[1-4]\b[^>]*>[\s\S]*?<\/h[1-4]>|<code>[^<]*<\/code>|<span class="katex">[\s\S]*?<\/span><\/span>|<a\b[^>]*>[\s\S]*?<\/a>|<button\b[^>]*>[\s\S]*?<\/button>|<[^>]+>/gi;
+
+  const replaceInline = (seg) => {
+    let s = seg;
+    // 1) 显式 Ch.XX p.YY-ZZ 或 Ch.XX SYY-SZZ
+    s = s.replace(/\bCh\.?\s*0?(\d{1,2})\s*(?:p\.?\s*|S)(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?/gi, (m, ch, p1, p2) => {
+      const deck = normalizeDeck(ch);
+      const pages = p2 ? `${p1}-${p2}` : p1;
+      if (!deckExists(slideIndex, deck, pages)) return m;
+      const lbl = p2 ? `Ch.${ch} p.${p1}–${p2}` : `Ch.${ch} p.${p1}`;
+      return makeSlideBtn(subjectId, deck, pages, lbl);
+    });
+    // 2) 财务/管会单章节内 S11 / S5-S15（依赖当前章节 curDeck）
+    if (curDeck && (subjectId === 'fin' || subjectId === 'acc')) {
+      s = s.replace(/\bS(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?\b/g, (m, p1, p2) => {
+        const pages = p2 ? `${p1}-${p2}` : p1;
+        if (!deckExists(slideIndex, curDeck, pages)) return m;
+        return makeSlideBtn(subjectId, curDeck, pages, p2 ? `${curDeck} p.${p1}–${p2}` : `${curDeck} p.${p1}`);
+      });
+    }
+    // 3) 法律/商传单章节内 p.51 / p.91-94（依赖当前章节 curDeck）
+    if (curDeck && (subjectId === 'law' || subjectId === 'bc')) {
+      s = s.replace(/\bp\.(\d{1,3})(?:\s*[–\-]\s*(\d{1,3}))?\b/g, (m, p1, p2) => {
+        const pages = p2 ? `${p1}-${p2}` : p1;
+        if (!deckExists(slideIndex, curDeck, pages)) return m;
+        return makeSlideBtn(subjectId, curDeck, pages, p2 ? `${curDeck} p.${p1}–${p2}` : `${curDeck} p.${p1}`);
+      });
+    }
+    return s;
+  };
+
+  let m;
+  while ((m = reTag.exec(html))) {
+    if (m.index > i) out.push(replaceInline(html.slice(i, m.index)));
+    const tok = m[0];
+    if (/^<h[1-4]\b/i.test(tok)) {
+      const chM = /(?:Chapter|Ch\.?)\s*0?(\d{1,2})\b/i.exec(tok);
+      if (chM) curDeck = normalizeDeck(chM[1]);
+      // 标题里的 `Ch.05 S1–S88` / `Ch.4 p.30` / `Ch.24` 同样转为可点击课件按钮
+      const linkedHeading = tok.replace(/<code>([^<]+)<\/code>/gi, (full, inner) => {
+        const cm = /^Ch\.?\s*0?(\d{1,2})(?:\s+(?:p\.?|S)(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?)?$/i.exec(inner.trim());
+        if (!cm) return full;
+        const deck = normalizeDeck(cm[1]);
+        curDeck = deck;
+        const pages = cm[2] ? (cm[3] ? `${cm[2]}-${cm[3]}` : cm[2]) : '1';
+        if (!deckExists(slideIndex, deck, pages)) return full;
+        const lbl = cm[2] ? `课件 ${deck} p.${cm[3] ? `${cm[2]}–${cm[3]}` : cm[2]}` : `课件 ${deck}`;
+        return makeSlideBtn(subjectId, deck, pages, lbl);
+      });
+      out.push(linkedHeading);
+    } else if (/^<code>/i.test(tok)) {
+      const inner = tok.slice(6, -7);
+      // A) 商业传意整段代码引用：CH11 - STUDENT.pptx, p.18–19, p.26–27
+      const pptM = /^(?:CH|Chapter\s*)(\d{1,2})(?:\s*-\s*STUDENT)?\.pptx(?:,\s*(.+))?$/i.exec(inner.trim());
+      if (pptM) {
+        const deck = normalizeDeck(pptM[1]);
+        curDeck = deck;
+        const rest = pptM[2] || '';
+        const ranges = [...rest.matchAll(/p\.?\s*(\d{1,3})(?:\s*[–\-]\s*(\d{1,3}))?/gi)];
+        if (ranges.length && slideIndex[deck]) {
+          const btns = ranges
+            .map((r) => {
+              const pages = r[2] ? `${r[1]}-${r[2]}` : r[1];
+              if (!deckExists(slideIndex, deck, pages)) return null;
+              return makeSlideBtn(subjectId, deck, pages, `${deck} p.${r[2] ? `${r[1]}–${r[2]}` : r[1]}`);
+            })
+            .filter(Boolean);
+          out.push(btns.length ? btns.join(' ') : tok);
+        } else if (slideIndex[deck]) {
+          out.push(makeSlideBtn(subjectId, deck, '1', `课件 ${deck}`));
+        } else {
+          out.push(tok);
+        }
+      } else if (/^p\.?\s*\d/i.test(inner.trim()) && curDeck && slideIndex[curDeck]) {
+        // B) 如 `p.17, p.20–25`
+        const ranges = [...inner.matchAll(/p\.?\s*(\d{1,3})(?:\s*[–\-]\s*(\d{1,3}))?/gi)];
+        const btns = ranges
+          .map((r) => {
+            const pages = r[2] ? `${r[1]}-${r[2]}` : r[1];
+            return deckExists(slideIndex, curDeck, pages)
+              ? makeSlideBtn(subjectId, curDeck, pages, `${curDeck} p.${r[2] ? `${r[1]}–${r[2]}` : r[1]}`)
+              : null;
+          })
+          .filter(Boolean);
+        out.push(btns.length ? btns.join(' ') : tok);
+      } else if (/^Ch\.?\s*0?(\d{1,2})(?:\s+(?:p\.?|S)(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?)?$/i.test(inner.trim())) {
+        // C) 如 `Ch.05 S1–S88` / `Ch.4 p.30` / `Ch.24` / `Ch.4`
+        const cm = /^Ch\.?\s*0?(\d{1,2})(?:\s+(?:p\.?|S)(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?)?$/i.exec(inner.trim());
+        const deck = normalizeDeck(cm[1]);
+        curDeck = deck;
+        const pages = cm[2] ? (cm[3] ? `${cm[2]}-${cm[3]}` : cm[2]) : '1';
+        if (deckExists(slideIndex, deck, pages)) {
+          const lbl = cm[2] ? `课件 ${deck} p.${cm[3] ? `${cm[2]}–${cm[3]}` : cm[2]}` : `课件 ${deck}`;
+          out.push(makeSlideBtn(subjectId, deck, pages, lbl));
+        } else {
+          out.push(tok);
+        }
+      } else {
+        out.push(tok);
+      }
+    } else {
+      out.push(tok);
+    }
+    i = reTag.lastIndex;
+  }
+  if (i < html.length) out.push(replaceInline(html.slice(i)));
+  return out.join('');
+}
+
+export function renderDoc(docId, markdown, { linkMap = {}, subjectId = null, slideIndex = null } = {}) {
   const cleanMd = preprocessMd(markdown);
   const checks = checkboxIds(docId, cleanMd);
   const queue = checks.map((c) => c.id);
@@ -191,6 +343,7 @@ export function renderDoc(docId, markdown, { linkMap = {} } = {}) {
     html += md.parser(Object.assign([tok], { links }));
   }
   while (stack.pop()) html += '</section>\n';
+  if (subjectId && slideIndex) html = linkSlideRefs(html, subjectId, slideIndex);
   return { html, headings, checks };
 }
 

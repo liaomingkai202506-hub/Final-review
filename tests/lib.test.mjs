@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slugify, parseHeadings, checkboxIds, renderDoc, extractCards, resolvePlan } from '../tools/lib.mjs';
+import { slugify, parseHeadings, checkboxIds, renderDoc, extractCards, resolvePlan, cleanStudyMarkdown, linkSlideRefs } from '../tools/lib.mjs';
 
 test('slugify keeps CJK and dedupes', () => {
   const used = new Set();
@@ -74,4 +74,21 @@ test('resolvePlan resolves heading prefixes and throws on missing', () => {
   assert.equal(p[0].refs[0].slug, 'x');
   assert.equal(p[0].refs[1].slug, null);
   assert.throws(() => resolvePlan([{ id: 's', refs: [{ doc: 'd', heading: '不存在' }] }], manifest), /找不到标题/);
+});
+
+test('cleanStudyMarkdown removes fake slide checkboxes & recording noise', () => {
+  const md = '- [ ] 核对核心课件：`CH11 - STUDENT.pptx, p.18–19`\n- [ ] 绝不缺考（录音 `00:00:00`–`00:01:35`）。\n';
+  const out = cleanStudyMarkdown(md);
+  assert.match(out, /^> \*\*相关课件要点\*\*/m);
+  assert.ok(!out.includes('录音'));
+  assert.equal(checkboxIds('bc', out).length, 1);
+});
+
+test('linkSlideRefs converts valid slide citations into clickable buttons and skips missing', () => {
+  const index = { CH11: { count: 40, pages: { 18: { t: 'AIDA', p: [] }, 26: { t: 'B', p: [] } } } };
+  const html = '<h3>CA1</h3><p><code>CH11 - STUDENT.pptx, p.18–19, p.26</code> 和 Ch.99 p.5</p>';
+  const linked = linkSlideRefs(html, 'bc', index);
+  assert.match(linked, /data-slide-deck="CH11" data-slide-pages="18-19"/);
+  assert.match(linked, /data-slide-deck="CH11" data-slide-pages="26"/);
+  assert.ok(!linked.includes('data-slide-deck="CH99"'));
 });

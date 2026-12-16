@@ -9,6 +9,7 @@ import { renderCards, cleanupCards } from './views/cards.js';
 import { renderCram } from './views/cram.js';
 import { renderSettings } from './views/settings.js';
 import { mountPomodoro } from './components/pomodoro.js';
+import { mountSlideDrawer } from './components/slide-drawer.js';
 import { nextExam } from './dates.js';
 import { THEMES } from './ui.js';
 import { icon } from './icons.js';
@@ -108,6 +109,7 @@ async function boot() {
   mountNavIcons();
   applyTheme();
   pomo = mountPomodoro(pomoEl, store);
+  mountSlideDrawer(document.getElementById('slide-drawer-root'), () => data);
 
   try {
     const res = await fetch('content/data.json');
