@@ -84,13 +84,16 @@ test('cleanStudyMarkdown removes fake slide checkboxes & recording noise', () =>
   assert.equal(checkboxIds('bc', out).length, 1);
 });
 
-test('linkSlideRefs converts valid slide citations into clickable buttons and skips missing', () => {
-  const index = { CH11: { count: 40, pages: { 18: { t: 'AIDA', p: [] }, 26: { t: 'B', p: [] } } } };
-  const html = '<h3>CA1</h3><p><code>CH11 - STUDENT.pptx, p.18–19, p.26</code> 和 Ch.99 p.5</p>';
-  const linked = linkSlideRefs(html, 'bc', index);
+test('linkSlideRefs converts valid slide citations into clickable buttons without nesting', () => {
+  const index = { CH5: { count: 40, pages: { 11: { t: 'A', p: [] }, 18: { t: 'B', p: [] } } }, CH11: { count: 40, pages: { 18: { t: 'AIDA', p: [] }, 26: { t: 'B', p: [] } } } };
+  const html = '<h3>Chapter 05</h3><p>见 S11、p.18、Ch.11 p.18–19 和 <code>CH11 - STUDENT.pptx, p.26</code> 以及 Ch.99 p.5</p>';
+  const linked = linkSlideRefs(html, 'fin', index);
+  assert.match(linked, /data-slide-deck="CH5" data-slide-pages="11"/);
+  assert.match(linked, /data-slide-deck="CH5" data-slide-pages="18"/);
   assert.match(linked, /data-slide-deck="CH11" data-slide-pages="18-19"/);
   assert.match(linked, /data-slide-deck="CH11" data-slide-pages="26"/);
   assert.ok(!linked.includes('data-slide-deck="CH99"'));
+  assert.ok(!/<button[^>]*>[^<]*<button/.test(linked), 'must not produce nested buttons: ' + linked);
 });
 
 test('styleEnglishNotes wraps pure-English Chinese parentheticals and skips code/CJK', () => {

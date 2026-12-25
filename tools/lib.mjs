@@ -272,32 +272,31 @@ export function linkSlideRefs(html, subjectId, slideIndex) {
   const reTag = /<h[1-4]\b[^>]*>[\s\S]*?<\/h[1-4]>|<code>[^<]*<\/code>|<span class="katex">[\s\S]*?<\/span><\/span>|<a\b[^>]*>[\s\S]*?<\/a>|<button\b[^>]*>[\s\S]*?<\/button>|<[^>]+>/gi;
 
   const replaceInline = (seg) => {
-    let s = seg;
-    // 1) 显式 Ch.XX p.YY-ZZ 或 Ch.XX SYY-SZZ
-    s = s.replace(/\bCh\.?\s*0?(\d{1,2})\s*(?:p\.?\s*|S)(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?/gi, (m, ch, p1, p2) => {
-      const deck = normalizeDeck(ch);
-      const pages = p2 ? `${p1}-${p2}` : p1;
-      if (!deckExists(slideIndex, deck, pages)) return m;
-      const lbl = p2 ? `Ch.${ch} p.${p1}–${p2}` : `Ch.${ch} p.${p1}`;
-      return makeSlideBtn(subjectId, deck, pages, lbl);
+    const allowS = Boolean(curDeck && (subjectId === 'fin' || subjectId === 'acc'));
+    const allowP = Boolean(curDeck && slideIndex[curDeck]);
+    // 单次扫描匹配，彻底杜绝已生成的 <button>Ch.XX p.YY</button> 被后续规则二次嵌套替换
+    const re = /\bCh\.?\s*0?(\d{1,2})\s*(?:p\.?\s*|S)(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?|\bS(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?\b|\bp\.(\d{1,3})(?:\s*[–\-]\s*(\d{1,3}))?\b/gi;
+    return seg.replace(re, (m, ch, cp1, cp2, sp1, sp2, pp1, pp2) => {
+      if (ch) {
+        const deck = normalizeDeck(ch);
+        const pages = cp2 ? `${cp1}-${cp2}` : cp1;
+        if (!deckExists(slideIndex, deck, pages)) return m;
+        return makeSlideBtn(subjectId, deck, pages, cp2 ? `Ch.${ch} p.${cp1}–${cp2}` : `Ch.${ch} p.${cp1}`);
+      }
+      if (sp1) {
+        if (!allowS || m[0] !== 'S') return m;
+        const pages = sp2 ? `${sp1}-${sp2}` : sp1;
+        if (!deckExists(slideIndex, curDeck, pages)) return m;
+        return makeSlideBtn(subjectId, curDeck, pages, sp2 ? `${curDeck} p.${sp1}–${sp2}` : `${curDeck} p.${sp1}`);
+      }
+      if (pp1) {
+        if (!allowP) return m;
+        const pages = pp2 ? `${pp1}-${pp2}` : pp1;
+        if (!deckExists(slideIndex, curDeck, pages)) return m;
+        return makeSlideBtn(subjectId, curDeck, pages, pp2 ? `${curDeck} p.${pp1}–${pp2}` : `${curDeck} p.${pp1}`);
+      }
+      return m;
     });
-    // 2) 财务/管会单章节内 S11 / S5-S15（依赖当前章节 curDeck）
-    if (curDeck && (subjectId === 'fin' || subjectId === 'acc')) {
-      s = s.replace(/\bS(\d{1,3})(?:\s*[–\-]\s*S?(\d{1,3}))?\b/g, (m, p1, p2) => {
-        const pages = p2 ? `${p1}-${p2}` : p1;
-        if (!deckExists(slideIndex, curDeck, pages)) return m;
-        return makeSlideBtn(subjectId, curDeck, pages, p2 ? `${curDeck} p.${p1}–${p2}` : `${curDeck} p.${p1}`);
-      });
-    }
-    // 3) 法律/商传单章节内 p.51 / p.91-94（依赖当前章节 curDeck）
-    if (curDeck && (subjectId === 'law' || subjectId === 'bc')) {
-      s = s.replace(/\bp\.(\d{1,3})(?:\s*[–\-]\s*(\d{1,3}))?\b/g, (m, p1, p2) => {
-        const pages = p2 ? `${p1}-${p2}` : p1;
-        if (!deckExists(slideIndex, curDeck, pages)) return m;
-        return makeSlideBtn(subjectId, curDeck, pages, p2 ? `${curDeck} p.${p1}–${p2}` : `${curDeck} p.${p1}`);
-      });
-    }
-    return s;
   };
 
   let m;
