@@ -1,9 +1,10 @@
-// 内容来源与学科配置。改这里即可增删文档。
-const BC = 'D:/codex学习/bcom009-reextract-2026-12-16/output/';
-const AG = 'D:/Antigravity学习/';
-const SK = 'D:/Antigravity学习/.agents/skills/';
-const BRAIN = 'C:/Users/KAI L/.gemini/antigravity/brain/';
-const GUIDES = 'd:/Antigravity/final-review/guides/';
+// 内容来源与学科配置。所有源讲义均已本地化归档至 sources/ 与 guides/（中文为主 + 必要英文注释）。
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SRC = path.join(ROOT, 'sources') + path.sep;
+const GUIDES = path.join(ROOT, 'guides') + path.sep;
 
 export const subjects = [
   { id: 'bc', name: '商业传意', en: 'Business Communication', code: 'BCOM009', short: '商传', color: '#D64958',
@@ -72,36 +73,36 @@ export const cramSheets = {
 
 // cards: 从哪些标题（前缀匹配）下面抽复习卡；每科第 1 份为最适合直接阅读的白话精讲
 export const docs = [
-  { id: 'bc-focus', subject: 'bc', title: '逐题白话精讲', src: BC + 'final-review-focus-zh.md' },
-  { id: 'bc-templates', subject: 'bc', title: '高分英文范文模板', src: BC + 'answer-templates.md' },
-  { id: 'bc-checklist', subject: 'bc', title: '冲刺勾选清单', src: BC + 'study-checklist.md',
+  { id: 'bc-focus', subject: 'bc', title: '逐题白话精讲', src: SRC + 'bc-focus.md' },
+  { id: 'bc-templates', subject: 'bc', title: '高分英文范文（附中文译文）', src: SRC + 'bc-templates.md' },
+  { id: 'bc-checklist', subject: 'bc', title: '冲刺勾选清单', src: SRC + 'bc-checklist.md',
     cards: ['第二优先级'] },
 
   { id: 'fin-guide', subject: 'fin', title: '白话考点精讲与手算', src: GUIDES + 'fin-guide.md' },
-  { id: 'fin-checklist', subject: 'fin', title: '逐章勾选清单（课件对齐）', src: AG + '财务学原理/财务学原理_期末复习清单.md',
+  { id: 'fin-checklist', subject: 'fin', title: '逐章勾选清单（课件对齐）', src: SRC + 'fin-checklist.md',
     cards: ['三、核心公式', '五、考场 10 大高频丢分陷阱'] },
 
-  { id: 'micro-guide', subject: 'micro', title: '高频考点精讲手册', src: AG + '微观经济学/期末复习/微观经济学_期末高频考点复习手册.md',
+  { id: 'micro-guide', subject: 'micro', title: '高频考点精讲手册', src: SRC + 'micro-guide.md',
     cards: ['1. 选择题'] },
-  { id: 'micro-formulas', subject: 'micro', title: '公式与画图速查表', src: AG + '微观经济学/期末复习/微观经济学_公式与画图速查表.md',
+  { id: 'micro-formulas', subject: 'micro', title: '公式与画图速查表', src: SRC + 'micro-formulas.md',
     cards: ['第零部分', '第一部分'] },
-  { id: 'micro-vocab', subject: 'micro', title: '核心词卡 100 词', src: AG + '微观经济学/期末复习/微观经济学_期末核心词卡_100词精选.md',
+  { id: 'micro-vocab', subject: 'micro', title: '核心词卡 100 词', src: SRC + 'micro-vocab.md',
     cards: ['一、S 级', '二、A 级'] },
 
   { id: 'psy-guide', subject: 'psy', title: '白话精讲与案例套路', src: GUIDES + 'psy-guide.md' },
-  { id: 'psy-checklist', subject: 'psy', title: '分章勾选清单', src: AG + '管理心理学/期末复习/BCOM108_管理心理学_期末复习清单.md',
+  { id: 'psy-checklist', subject: 'psy', title: '分章勾选清单', src: SRC + 'psy-checklist.md',
     cards: ['三、15 个高频缩写'] },
-  { id: 'psy-frameworks', subject: 'psy', title: '英文理论框架', src: SK + 'managerial-psychology-course/references/frameworks.md' },
-  { id: 'psy-terms', subject: 'psy', title: '核心术语详释', src: SK + 'managerial-psychology-course/references/terminology.md' },
+  { id: 'psy-frameworks', subject: 'psy', title: '理论框架与答题方法', src: SRC + 'psy-frameworks.md' },
+  { id: 'psy-terms', subject: 'psy', title: '核心术语详释', src: SRC + 'psy-terms.md' },
 
   { id: 'law-guide', subject: 'law', title: '白话精讲与多法域对比', src: GUIDES + 'law-guide.md' },
-  { id: 'law-checklist', subject: 'law', title: '分章清单与 107 关键词', src: AG + '企业法律环境/BCOM010_企业法律环境_期末复习清单.md',
+  { id: 'law-checklist', subject: 'law', title: '分章清单与 107 关键词', src: SRC + 'law-checklist.md',
     cards: ['三、全课程高频数字', '四、官方课件 107 个'] },
 
   { id: 'acc-guide', subject: 'acc', title: '白话精讲与算题步骤', src: GUIDES + 'acc-guide.md' },
-  { id: 'acc-checklist', subject: 'acc', title: '分章勾选清单', src: BRAIN + '34e91eec-f1ae-47db-a08c-58eeba3890aa/managerial_accounting_review_checklist.md',
+  { id: 'acc-checklist', subject: 'acc', title: '分章勾选清单', src: SRC + 'acc-checklist.md',
     cards: ['四、考前 5 分钟速查'] },
-  { id: 'acc-exercises', subject: 'acc', title: '课堂例题详解 Ch24–25', src: SK + 'managerial-accounting-course/references/classroom-exercises-ch24-25.md' },
-  { id: 'acc-formulas', subject: 'acc', title: '公式与分录大全', src: SK + 'managerial-accounting-course/references/formulas-and-journal-entries.md' },
-  { id: 'acc-terms', subject: 'acc', title: '核心术语与易混辨析', src: SK + 'managerial-accounting-course/references/terminology-and-distinctions.md' },
+  { id: 'acc-exercises', subject: 'acc', title: '课堂例题详解 Ch24–25', src: SRC + 'acc-exercises.md' },
+  { id: 'acc-formulas', subject: 'acc', title: '公式与分录大全', src: SRC + 'acc-formulas.md' },
+  { id: 'acc-terms', subject: 'acc', title: '核心术语与易混辨析', src: SRC + 'acc-terms.md' },
 ];

@@ -31,7 +31,12 @@ if (fs.existsSync(slidesCacheDir)) {
   }
 }
 
-const linkMap = Object.fromEntries(docs.map((d) => [path.basename(d.src), d.id]));
+const linkMap = {
+  ...Object.fromEntries(docs.map((d) => [path.basename(d.src), d.id])),
+  'final-review-focus-zh.md': 'bc-focus',
+  'answer-templates.md': 'bc-templates',
+  'study-checklist.md': 'bc-checklist',
+};
 const manifestDocs = [];
 const htmlByDocId = {};
 let cards = [];

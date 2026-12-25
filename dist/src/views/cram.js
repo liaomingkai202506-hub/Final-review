@@ -157,7 +157,7 @@ export async function renderCram(container, { data, store, subjectId }) {
   });
 
   prose.addEventListener('click', (e) => {
-    if (!cramCloze || e.target.closest('input.chk, a, button')) return;
+    if (!cramCloze || e.target.closest('input.chk, a, button, summary')) return;
     const t = e.target.closest('strong, code, td:not(:first-child)');
     if (t && prose.contains(t)) t.classList.toggle('revealed');
   });

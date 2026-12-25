@@ -316,7 +316,7 @@ export async function renderReader(container, { data, store, docId, slug, query 
       if (hEl) openNoteEditor(hEl, noteBtn.dataset.noteSec, noteBtn.dataset.slug, noteBtn.dataset.title);
       return;
     }
-    if (!clozeOn || e.target.closest('input.chk, a, button, textarea, .sec-note-box')) return;
+    if (!clozeOn || e.target.closest('input.chk, a, button, textarea, summary, .sec-note-box')) return;
     const target = e.target.closest('strong, code, td:not(:first-child)');
     if (target && prose.contains(target)) target.classList.toggle('revealed');
   });

@@ -60,7 +60,7 @@ export const plan = [
     { doc: 'law-guide', heading: '三、合同法与国际货物买卖' },
     { doc: 'law-guide', heading: '四、侵权法' },
     { doc: 'law-checklist', heading: '二、高频跨章对比速查表' },
-  ], { tip: '先读白话精讲理顺澳门法/中国法/美国法/CISG 区别，再刷跨章对比表（Exam Goldmine）。' }),
+  ], { tip: '先读白话精讲理顺澳门法/中国法/美国法/CISG 区别，再刷跨章对比表（高频必背宝库）。' }),
 
   S('micro2', '2027-01-03', 'micro', '长题答题套路 + 100 核心词卡', 150, [
     { doc: 'micro-guide', heading: '四、三大题型考场实战' },
@@ -88,7 +88,7 @@ export const plan = [
   S('psy3', '2027-01-06', 'psy', '案例分析 4 步套路 + 答题检查表', 60, [
     { doc: 'psy-guide', heading: '五、案例分析题' },
     { doc: 'psy-checklist', heading: '五、案例分析题答题检查表' },
-    { doc: 'psy-frameworks', heading: 'Case-answer template' },
+    { doc: 'psy-frameworks', heading: '案例分析答题模板' },
   ], { when: '上午' }),
   { id: 'exam-psy', date: '2027-01-06', subject: 'psy', kind: 'exam', title: '管理心理学 期末考试', start: '15:00', end: '18:00' },
   S('law2', '2027-01-06', 'law', '高频数字/期限速背 + 课件勘误', 90, [

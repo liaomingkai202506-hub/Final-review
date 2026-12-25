@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slugify, parseHeadings, checkboxIds, renderDoc, extractCards, resolvePlan, cleanStudyMarkdown, linkSlideRefs } from '../tools/lib.mjs';
+import { slugify, parseHeadings, checkboxIds, renderDoc, extractCards, resolvePlan, cleanStudyMarkdown, linkSlideRefs, styleEnglishNotes } from '../tools/lib.mjs';
 
 test('slugify keeps CJK and dedupes', () => {
   const used = new Set();
@@ -91,4 +91,40 @@ test('linkSlideRefs converts valid slide citations into clickable buttons and sk
   assert.match(linked, /data-slide-deck="CH11" data-slide-pages="18-19"/);
   assert.match(linked, /data-slide-deck="CH11" data-slide-pages="26"/);
   assert.ok(!linked.includes('data-slide-deck="CH99"'));
+});
+
+test('styleEnglishNotes wraps pure-English Chinese parentheticals and skips code/CJK', () => {
+  const html = '<p><strong>选择题（Multiple Choice）</strong>（15 题，30 分）和 <code>code（Paper A）</code> 与正考 A 卷（Paper A）。</p>';
+  const out = styleEnglishNotes(html);
+  assert.ok(out.includes('选择题<span class="en-note">（Multiple Choice）</span>'));
+  assert.ok(out.includes('正考 A 卷<span class="en-note">（Paper A）</span>'));
+  assert.ok(out.includes('（15 题，30 分）'));
+  assert.ok(out.includes('<code>code（Paper A）</code>'));
+});
+
+test('renderDoc handles multiple bold spans on same table row without leaking **', () => {
+  const md = '| No. | Term | 中文 | 定义 |\n| :-: | :-- | :-- | :-- |\n| **173** | **Fixed cost (FC)** | 固定成本 | 为固定要素支付（短期）；**不影响短期最优产量** |\n\n- [ ] **净营运资本（NWC）**是关键，**流动性（Liquidity）**也很重要。\n';
+  const r = renderDoc('t', md);
+  assert.ok(!r.html.includes('**'), r.html);
+  assert.ok(r.html.includes('<strong>Fixed cost (FC)</strong>'));
+  assert.ok(r.html.includes('<strong>不影响短期最优产量</strong>'));
+  assert.ok(r.html.includes('<strong>净营运资本<span class="en-note">（NWC）</span></strong>是关键'));
+});
+
+test('renderDoc preserves escaped currency and backtick dollars in tables while escaping math |CF_0|', () => {
+  const md = [
+    '| 项目 | A | B |',
+    '| --- | ---: | ---: |',
+    '| 工资 | \\$535,000 | \\$60,000 |',
+    '| 勘误 | `$3,620` | `$3,630` |',
+    '| 获利指数 | $\\text{PI}=\\frac{\\text{PV}}{|CF_0|}$ | OK |',
+  ].join('\n');
+  const r = renderDoc('t', md);
+  assert.ok(!r.html.includes('\\vert'), r.html);
+  assert.ok(r.html.includes('<td>$535,000</td>') || r.html.includes('>$535,000</td>'));
+  assert.ok(r.html.includes('>$60,000</td>'));
+  assert.ok(r.html.includes('<code>$3,620</code>'));
+  assert.ok(r.html.includes('<code>$3,630</code>'));
+  assert.ok(r.html.includes('class="katex"'));
+  assert.ok(!r.html.includes('katex-error'));
 });

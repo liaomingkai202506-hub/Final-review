@@ -164,13 +164,80 @@ export function cleanStudyMarkdown(markdown) {
     .replace(/\s+([，。；])/g, '$1');
 }
 
+function fixCjkBoldSegment(seg) {
+  if (!seg.includes('**')) return seg;
+  // 先保护行内代码与行内公式，避免误伤其中的 **
+  const stash = [];
+  const masked = seg.replace(/`[^`\n]+`|\$(?![\s$])(?:\\\$|[^$\n])+?(?<![\s\\])\$(?![0-9])/g, (m) => {
+    const idx = stash.length;
+    stash.push(m);
+    return `\uE000${idx}\uE001`;
+  });
+  // 按从左到右严格配对每个独立的 **...**（避免闭合 ** 跨文本误配下一个开启 **）
+  const positions = [];
+  for (let i = 0; i < masked.length - 1; i++) {
+    if (masked[i] === '\\') { i++; continue; }
+    if (masked[i] === '*' && masked[i + 1] === '*') {
+      if (masked[i + 2] === '*') { while (masked[i + 1] === '*') i++; continue; }
+      positions.push(i);
+      i++;
+    }
+  }
+  if (positions.length < 2) return seg;
+  const openPunct = /^[（(【《「‘“"']/;
+  const closePunct = /[）)】》」’”！？。：；%'"\uE001]$/;
+  const wordChar = /[\u4e00-\u9fffA-Za-z0-9]/;
+  let out = '';
+  let last = 0;
+  for (let p = 0; p + 1 < positions.length; p += 2) {
+    const s = positions[p];
+    const e = positions[p + 1];
+    const inner = masked.slice(s + 2, e);
+    const before = s > 0 ? masked[s - 1] : '';
+    const after = e + 2 < masked.length ? masked[e + 2] : '';
+    const needsFix = (closePunct.test(inner) && wordChar.test(after)) || (openPunct.test(inner) && wordChar.test(before));
+    if (needsFix && inner.trim()) {
+      out += masked.slice(last, s) + `<strong>${inner}</strong>`;
+      last = e + 2;
+    }
+  }
+  out += masked.slice(last);
+  return out.replace(/\uE000(\d+)\uE001/g, (_, idx) => stash[Number(idx)]);
+}
+
+function fixCjkBold(markdown) {
+  let inFence = false;
+  return markdown.split('\n').map((line) => {
+    if (/^\s*```/.test(line)) { inFence = !inFence; return line; }
+    if (inFence || !line.includes('**')) return line;
+    if (line.startsWith('|')) {
+      return line.split('|').map((cell) => fixCjkBoldSegment(cell)).join('|');
+    }
+    return fixCjkBoldSegment(line);
+  }).join('\n');
+}
+
+function escapeTableMathPipes(line) {
+  // 先保护行内代码 `...`，避免 `$3,620` | `$3,630` 被当成数学公式跨列误改
+  const stash = [];
+  const masked = line.replace(/`[^`\n]+`/g, (m) => {
+    const idx = stash.length;
+    stash.push(m);
+    return `\uE002${idx}\uE003`;
+  });
+  // 只匹配真正的未转义行内公式 $...$（绝不匹配转义货币 \$535,000），且不跨“ | ”列分隔符
+  const fixed = masked.replace(/(?<!\\)\$(?![\s$])((?:\\\$|[^$\n])+?)(?<![\s\\])\$(?![0-9])/g, (full, tex) => {
+    if (!tex.includes('|') || /\s\|\s/.test(tex)) return full;
+    return `$${tex.replace(/(?<!\\)\|/g, '\\vert ')}$`;
+  });
+  return fixed.replace(/\uE002(\d+)\uE003/g, (_, idx) => stash[Number(idx)]);
+}
+
 function preprocessMd(markdown) {
-  return cleanStudyMarkdown(markdown)
+  const cleaned = cleanStudyMarkdown(markdown)
     // 表格行内 $...$ 里的绝对值 | 改写为 \vert，避免被 GFM 表格错切为分列符
-    .replace(/^(\|.+)$/gm, (line) => line.replace(/\$([^$\n]+)\$/g, (_, tex) => `$${tex.replace(/(?<!\\)\|/g, '\\vert ')}$`))
-    // 兼容 CommonMark 对中文标点紧贴 **加粗** 两侧不识别的边界
-    .replace(/\*\*([^*\n]+?[）)】》」’”！？。：；%])\*\*(?=[\u4e00-\u9fffA-Za-z0-9])/g, '<strong>$1</strong>')
-    .replace(/(?<=[\u4e00-\u9fffA-Za-z0-9])\*\*([（(【《「‘“][^*\n]+?)\*\*/g, '<strong>$1</strong>');
+    .replace(/^(\|.+)$/gm, (line) => escapeTableMathPipes(line));
+  return fixCjkBold(cleaned);
 }
 
 function makeSlideBtn(sub, deck, pages, label) {
@@ -311,6 +378,28 @@ export function linkSlideRefs(html, subjectId, slideIndex) {
   return out.join('');
 }
 
+/**
+ * 把正文中的纯英文括号注释（如 `（Multiple Choice）`、`（Paper A）`）包成轻量的 `<span class="en-note">`，
+ * 视觉上突出中文主阅读层，英文原词退居柔和注释层；自动跳过 pre/code/button/a/summary 及标签内部。
+ */
+export function styleEnglishNotes(html) {
+  const skipTag = /<pre\b[^>]*>[\s\S]*?<\/pre>|<code\b[^>]*>[\s\S]*?<\/code>|<button\b[^>]*>[\s\S]*?<\/button>|<a\b[^>]*>[\s\S]*?<\/a>|<summary\b[^>]*>[\s\S]*?<\/summary>|<[^>]+>/gi;
+  const enParen = /（([A-Za-z0-9\s.,:;!?'’"“”/\-–—+&%#→←↔=×·()]+)）/g;
+  const wrapNotes = (seg) => seg.replace(enParen, (full, inner) => (
+    /[A-Za-z]{2}/.test(inner) ? `<span class="en-note">${full}</span>` : full
+  ));
+  const out = [];
+  let i = 0;
+  let m;
+  while ((m = skipTag.exec(html))) {
+    if (m.index > i) out.push(wrapNotes(html.slice(i, m.index)));
+    out.push(m[0]);
+    i = skipTag.lastIndex;
+  }
+  if (i < html.length) out.push(wrapNotes(html.slice(i)));
+  return out.join('');
+}
+
 export function renderDoc(docId, markdown, { linkMap = {}, subjectId = null, slideIndex = null } = {}) {
   const cleanMd = preprocessMd(markdown);
   const checks = checkboxIds(docId, cleanMd);
@@ -344,6 +433,7 @@ export function renderDoc(docId, markdown, { linkMap = {}, subjectId = null, sli
   }
   while (stack.pop()) html += '</section>\n';
   if (subjectId && slideIndex) html = linkSlideRefs(html, subjectId, slideIndex);
+  html = styleEnglishNotes(html);
   return { html, headings, checks };
 }
 
@@ -432,7 +522,11 @@ export function extractCards(docId, markdown, matchers = []) {
 /** 把卡片正反面的 markdown 渲染成 HTML。 */
 export function renderCards(cards) {
   const md = createMarked();
-  return cards.map((c) => ({ ...c, front: md.parseInline(c.front), back: md.parseInline(c.back) }));
+  return cards.map((c) => ({
+    ...c,
+    front: styleEnglishNotes(md.parseInline(c.front)),
+    back: styleEnglishNotes(md.parseInline(c.back)),
+  }));
 }
 
 /** 从已渲染文档 HTML 中精确抽取单个 <section data-slug="..."> 片段（保留同一套复选框 ID）。 */
