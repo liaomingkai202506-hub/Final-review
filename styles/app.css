@@ -259,13 +259,16 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
   left: 0; right: 0; bottom: 0;
   height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
   padding: 4px 6px env(safe-area-inset-bottom);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--border);
   z-index: 40;
   justify-content: space-around;
   align-items: center;
 }
-.bottom-nav a {
+.bottom-nav a,
+.bottom-nav .nav-more-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -274,15 +277,110 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
   min-width: 0;
   min-height: 46px;
   padding: 2px 1px;
+  border: none;
+  background: transparent;
   border-radius: 9px;
   gap: 3px;
   color: var(--muted);
   font-size: 0.66rem;
   font-weight: 500;
+  cursor: pointer;
 }
-.bottom-nav a em { font-style: normal; }
-.bottom-nav a.active { color: var(--accent); font-weight: 600; }
-.bottom-nav a.active .nav-ico { color: var(--accent); }
+.bottom-nav .nav-more-btn { display: none; }
+.bottom-nav a em,
+.bottom-nav .nav-more-btn em { font-style: normal; }
+.bottom-nav a.active,
+.bottom-nav .nav-more-btn.active { color: var(--accent); font-weight: 600; }
+.bottom-nav a.active .nav-ico,
+.bottom-nav .nav-more-btn.active .nav-ico { color: var(--accent); }
+
+/* 手机端「更多」原生底部抽屉 */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 17, 15, 0.42);
+  z-index: 62;
+  animation: fade-in 0.16s ease;
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.more-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 64;
+  background: var(--surface);
+  border-top: 1px solid var(--border-strong);
+  border-radius: 20px 20px 0 0;
+  padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  margin: 0 auto 2px;
+}
+.more-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.more-sheet-head strong { font-size: 1rem; }
+.sheet-exam {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  margin-top: 2px;
+}
+.more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+.more-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  transition: border-color 0.14s, background 0.14s;
+}
+.more-tile:active { transform: scale(0.98); }
+.more-tile.active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.more-tile-ico {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--accent);
+  display: grid; place-items: center;
+  margin-bottom: 3px;
+}
+.more-tile strong { font-size: 0.92rem; }
+.more-tile span:last-child { font-size: 0.74rem; color: var(--muted); }
+.more-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.hide-mob { font-style: normal; }
 
 /* ==========================================================================
    基础控件：按钮、胶囊、分段器、环形进度
@@ -757,7 +855,7 @@ html[data-theme="graphite"] .side-nav a.active {
 .search-card-item summary span:nth-child(2) { flex: 1; }
 .search-card-back { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.88rem; color: var(--text-soft); }
 
-.subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+.subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 16px; }
 .subject-card {
   position: relative; overflow: hidden; padding: 18px;
   display: flex; flex-direction: column; gap: 12px;
@@ -1562,7 +1660,7 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
 }
 .week-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 14px;
 }
 .week-day-card { padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -1765,15 +1863,145 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
 }
 
 @media (max-width: 560px) {
-  .hero-bar { padding: 16px; }
-  .hero-title { font-size: 1.32rem; }
-  .cal-cell { min-height: 58px; padding: 4px; }
-  .rate-grid { grid-template-columns: repeat(2, 1fr); }
-  .flashcard-face { padding: 18px; }
-  .front-content { font-size: 1.2rem; }
-  .heatmap-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .macro-list { grid-template-columns: 1fr; }
-  .seg button { padding: 0 9px; font-size: 0.78rem; gap: 4px; }
+  /* 防止 iOS Safari 聚焦输入框自动缩放页面 */
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  input[type="search"],
+  select,
+  textarea { font-size: 16px; }
+
+  /* 手机端底部精简为 5 栏（今天 / 食谱 / 健身 / 学科 / 更多） */
+  .bottom-nav { padding: 4px 8px env(safe-area-inset-bottom); }
+  .bottom-nav .mob-in-more { display: none; }
+  .bottom-nav .nav-more-btn { display: flex; }
+  .bottom-nav a,
+  .bottom-nav .nav-more-btn { font-size: 0.72rem; gap: 3px; }
+  .bottom-nav .nav-ico .ico { width: 19px; height: 19px; }
+
+  /* 主内容区留白与顶部安全区 */
+  .app-main {
+    padding: max(14px, env(safe-area-inset-top)) 12px calc(var(--bottom-nav-h) + 32px + env(safe-area-inset-bottom));
+  }
+  .page-head { gap: 10px; margin-bottom: 14px; }
+  .page-head h1 { font-size: 1.36rem; }
+
+  /* 手机端番茄钟：闲置与面板展开时隐藏底部胶囊，仅在后台计时中显示紧凑悬浮胶囊 */
+  .pomo-wrap:not(.running) .pomo-fab,
+  .pomo-wrap.open .pomo-fab { display: none; }
+  .pomo-wrap {
+    right: 12px;
+    left: 12px;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .pomo-wrap > * { pointer-events: auto; }
+  .pomo-panel { width: min(340px, 100%); }
+  .toast {
+    bottom: calc(var(--bottom-nav-h) + 14px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 28px);
+    text-align: center;
+  }
+
+  /* 课件要点抽屉在手机端改为原生底部上拉抽屉 */
+  .slide-drawer {
+    top: 12dvh;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 「今天」首页手机端卡片节奏 */
+  .hero-bar { padding: 14px 15px; gap: 12px; margin-bottom: 12px; }
+  .hero-title { font-size: 1.28rem; }
+  .hero-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .date-nav { gap: 8px; margin-bottom: 14px; }
+  .date-nav-cur { font-size: 0.85rem; padding: 0 4px; }
+  .session-body { padding: 14px; }
+  .session-foot .btn { flex: 1 1 44%; min-width: 0; }
+  .session-foot .btn.primary { flex: 1 0 100%; }
+
+  /* 手机端待办与采购新增表单：干净双行栅格 */
+  #today-todo-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #today-todo-form input[name="title"] { grid-column: 1 / -1; min-width: 0; }
+  #today-todo-form button[type="submit"] { grid-column: 1 / -1; min-height: 40px; }
+
+  .shop-add-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .shop-add-form input[name="name"] { grid-column: 1 / -1; min-width: 0; }
+  .shop-add-form .shop-qty-input { max-width: none; min-width: 0 !important; }
+  .shop-add-form button[type="submit"] { grid-column: 1 / -1; min-height: 40px; }
+
+  /* 「每日食谱」手机端：4 个子标签一屏全显无滚动条 */
+  .hide-mob { display: none; }
+  .diet-seg {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .diet-seg button {
+    justify-content: center;
+    padding: 0 4px;
+    min-height: 36px;
+    font-size: 0.78rem;
+    gap: 3px;
+  }
+  .diet-seg .ico { width: 13px; height: 13px; }
+  .diet-seg .tab-badge { min-width: 16px; height: 16px; font-size: 0.65rem; padding: 0 4px; }
+  .nutrition-card, .water-card { padding: 14px 15px; }
+  .macro-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
+  .water-cups { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .water-cup { aspect-ratio: auto; height: 38px; }
+  .meal-card { padding: 14px; }
+  .shop-zone-card { padding: 14px; }
+  .shop-row { padding: 10px; }
+  .shop-check { width: 22px; height: 22px; }
+
+  /* 「运动健身」手机端 */
+  .fit-today-card { padding: 14px 15px; }
+  .fit-slot-card { padding: 13px 14px; }
   .body-log-inputs { grid-template-columns: 1fr 1fr; }
   .body-log-inputs label:first-child { grid-column: 1 / -1; }
+
+  /* 「日历」手机端 */
+  .cal-board { padding: 12px 9px; }
+  .cal-grid { gap: 3px; }
+  .cal-cell { min-height: 52px; padding: 3px 2px; border-radius: 7px; }
+  .cal-day-num { font-size: 0.74rem; }
+  .cal-exam-dot, .cal-study-pill { font-size: 0.58rem; padding: 1px 2px; }
+  .cal-legend { flex-wrap: wrap; gap: 10px; }
+
+  /* 「讲义阅读」「刷卡」「统计与设置」手机端 */
+  .reader-topbar { top: 6px; padding: 6px 9px; gap: 6px; }
+  .reader-article { padding: 16px 13px 28px; }
+  .prose table { font-size: 0.84em; min-width: 340px; }
+  .flashcard-scene, .flashcard-inner { min-height: 260px; }
+  .flashcard-face { padding: 18px 16px; }
+  .front-content { font-size: 1.18rem; }
+  .rate-grid { grid-template-columns: repeat(2, 1fr); }
+  .cards-summary { padding: 9px 6px; }
+  .cards-summary strong { font-size: 1.04rem; }
+  .quiz-box { padding: 16px; }
+  .heatmap-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .theme-grid { grid-template-columns: repeat(2, 1fr); }
+  .settings-card { padding: 15px; }
 }

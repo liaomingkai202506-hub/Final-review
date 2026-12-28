@@ -19,8 +19,13 @@ import { icon } from './icons.js';
 const store = createStore();
 const mainEl = document.getElementById('app-main');
 const pomoEl = document.getElementById('pomo-root');
+const moreSheetEl = document.getElementById('more-sheet-root');
+const moreBtnEl = document.getElementById('btn-mobile-more');
+const MORE_TABS = new Set(['calendar', 'cards', 'cram', 'settings']);
 let data = null;
 let pomo = null;
+let moreOpen = false;
+let currentTab = 'today';
 
 function mountNavIcons() {
   document.querySelectorAll('[data-ico]').forEach((el) => {
@@ -55,13 +60,93 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = theme.meta;
   renderThemeDots();
+  if (moreOpen) renderMoreSheet();
 }
 
 function updateNavActive(tab) {
   const mapped = tab === 'doc' ? 'subjects' : tab;
-  document.querySelectorAll('[data-nav]').forEach((a) => {
-    a.classList.toggle('active', a.dataset.nav === mapped);
+  currentTab = mapped;
+  document.querySelectorAll('[data-nav]').forEach((el) => {
+    const isMatch = el.dataset.nav === mapped || (el.dataset.nav === 'more' && MORE_TABS.has(mapped));
+    el.classList.toggle('active', isMatch);
   });
+}
+
+function closeMoreSheet() {
+  if (!moreOpen) return;
+  moreOpen = false;
+  if (moreSheetEl) moreSheetEl.innerHTML = '';
+  moreBtnEl?.setAttribute('aria-expanded', 'false');
+}
+
+function renderMoreSheet() {
+  if (!moreSheetEl) return;
+  const curTheme = store.get().prefs.theme || 'paper';
+  const up = data ? nextExam(data.subjects, new Date()) : null;
+  const examLine = up
+    ? `<span class="sheet-exam"><i class="sub-dot" style="background:${up.subject.color}"></i>${up.subject.name} · ${up.ongoing ? '考试中' : up.days === 0 ? '今天' : `剩 ${up.days} 天`}</span>`
+    : `<span class="sheet-exam">6 门期末已全部收官</span>`;
+
+  const links = [
+    { tab: 'calendar', href: '#/calendar', ico: 'calendar', title: '复习日历', sub: '月历排期与日常安排' },
+    { tab: 'cards', href: '#/cards', ico: 'cards', title: '翻卡与速测', sub: 'FSRS 记忆卡与错题本' },
+    { tab: 'cram', href: '#/cram', ico: 'zap', title: '考前急救', sub: '6 科核心救命纸' },
+    { tab: 'settings', href: '#/settings', ico: 'sliders', title: '统计与设置', sub: '热力图、备份与离线' },
+  ];
+
+  moreSheetEl.innerHTML = `
+    <div class="sheet-backdrop" id="more-backdrop"></div>
+    <div class="more-sheet" role="dialog" aria-label="更多功能">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="more-sheet-head">
+        <div>
+          <strong>更多功能</strong>
+          <div>${examLine}</div>
+        </div>
+        <button type="button" class="icon-btn sm" id="more-close" aria-label="关闭">${icon('x', { size: 16 })}</button>
+      </div>
+      <div class="more-grid">
+        ${links.map((it) => `
+          <a class="more-tile ${currentTab === it.tab ? 'active' : ''}" href="${it.href}">
+            <span class="more-tile-ico">${icon(it.ico, { size: 19 })}</span>
+            <strong>${it.title}</strong>
+            <span>${it.sub}</span>
+          </a>`).join('')}
+      </div>
+      <div class="more-tools">
+        <button type="button" class="btn ghost sm" id="more-open-pomo">${icon('clock', { size: 15 })} 打开专注计时</button>
+        <div class="theme-dots-row" aria-label="切换纸张主题">
+          ${THEMES.map((t) => `
+            <button type="button" class="theme-dot ${curTheme === t.id ? 'active' : ''}" data-sheet-theme="${t.id}"
+              title="${t.name}" aria-label="${t.name}"
+              style="background:${t.bg};border-color:${t.accent}"></button>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  moreSheetEl.querySelector('#more-backdrop')?.addEventListener('click', closeMoreSheet);
+  moreSheetEl.querySelector('#more-close')?.addEventListener('click', closeMoreSheet);
+  moreSheetEl.querySelectorAll('.more-tile').forEach((a) => a.addEventListener('click', closeMoreSheet));
+  moreSheetEl.querySelector('#more-open-pomo')?.addEventListener('click', () => {
+    closeMoreSheet();
+    pomo?.open();
+  });
+  moreSheetEl.querySelectorAll('[data-sheet-theme]').forEach((b) => {
+    b.addEventListener('click', () => {
+      store.setPref({ theme: b.dataset.sheetTheme });
+      applyTheme();
+    });
+  });
+}
+
+function toggleMoreSheet() {
+  if (moreOpen) closeMoreSheet();
+  else {
+    moreOpen = true;
+    moreBtnEl?.setAttribute('aria-expanded', 'true');
+    renderMoreSheet();
+  }
 }
 
 function updateSidebarCountdown() {
@@ -83,6 +168,7 @@ function updateSidebarCountdown() {
 
 async function route() {
   if (!data) return;
+  closeMoreSheet();
   cleanupCards();
   const { tab, segs, query } = parseHash();
   updateNavActive(tab);
@@ -114,6 +200,8 @@ async function route() {
 async function boot() {
   mountNavIcons();
   applyTheme();
+  moreBtnEl?.addEventListener('click', toggleMoreSheet);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
   pomo = mountPomodoro(pomoEl, store);
   mountSlideDrawer(document.getElementById('slide-drawer-root'), () => data);
 

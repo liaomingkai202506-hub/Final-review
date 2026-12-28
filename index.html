@@ -53,19 +53,23 @@
       <section class="page"><div class="card surface" style="padding:28px;text-align:center;color:var(--muted)">正在载入 6 科学习资料…</div></section>
     </main>
 
-    <!-- iPad 竖屏 & 手机端底部标签栏 -->
+    <!-- iPad 竖屏（8 栏）& 手机端（5 栏 +「更多」底部抽屉） -->
     <nav class="bottom-nav" id="bottom-nav" aria-label="底部导航">
       <a href="#/today" data-nav="today"><span class="nav-ico" data-ico="today"></span><em>今天</em></a>
-      <a href="#/calendar" data-nav="calendar"><span class="nav-ico" data-ico="calendar"></span><em>日历</em></a>
-      <a href="#/subjects" data-nav="subjects"><span class="nav-ico" data-ico="book"></span><em>学科</em></a>
-      <a href="#/cards" data-nav="cards"><span class="nav-ico" data-ico="cards"></span><em>刷卡</em></a>
-      <a href="#/cram" data-nav="cram"><span class="nav-ico" data-ico="zap"></span><em>急救</em></a>
+      <a href="#/calendar" data-nav="calendar" class="mob-in-more"><span class="nav-ico" data-ico="calendar"></span><em>日历</em></a>
       <a href="#/diet" data-nav="diet"><span class="nav-ico" data-ico="utensils"></span><em>食谱</em></a>
       <a href="#/fitness" data-nav="fitness"><span class="nav-ico" data-ico="dumbbell"></span><em>健身</em></a>
-      <a href="#/settings" data-nav="settings"><span class="nav-ico" data-ico="sliders"></span><em>设置</em></a>
+      <a href="#/subjects" data-nav="subjects"><span class="nav-ico" data-ico="book"></span><em>学科</em></a>
+      <a href="#/cards" data-nav="cards" class="mob-in-more"><span class="nav-ico" data-ico="cards"></span><em>刷卡</em></a>
+      <a href="#/cram" data-nav="cram" class="mob-in-more"><span class="nav-ico" data-ico="zap"></span><em>急救</em></a>
+      <a href="#/settings" data-nav="settings" class="mob-in-more"><span class="nav-ico" data-ico="sliders"></span><em>设置</em></a>
+      <button type="button" class="nav-more-btn" id="btn-mobile-more" data-nav="more" aria-haspopup="dialog" aria-expanded="false">
+        <span class="nav-ico" data-ico="grid"></span><em>更多</em>
+      </button>
     </nav>
   </div>
 
+  <div id="more-sheet-root"></div>
   <div id="pomo-root"></div>
   <div id="slide-drawer-root"></div>
 

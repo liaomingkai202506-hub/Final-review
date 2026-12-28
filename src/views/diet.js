@@ -43,11 +43,11 @@ export function renderDiet(container, { store, subTab = 'today', dateParam = nul
           <div class="page-kicker">DIET &amp; GROCERY · ${DIET_PROFILE.heightCm}cm · ${DIET_PROFILE.startWeightKg}kg</div>
           <h1>每日食谱与采购</h1>
         </div>
-        <div class="seg" role="tablist" aria-label="饮食视图切换">
-          <button class="${tab === 'today' ? 'active' : ''}" data-diet-tab="today">${icon('utensils', { size: 14 })} 今日食谱</button>
-          <button class="${tab === 'week' ? 'active' : ''}" data-diet-tab="week">${icon('calendar', { size: 14 })} 一周总览</button>
-          <button class="${tab === 'shop' ? 'active' : ''}" data-diet-tab="shop">${icon('cart', { size: 14 })} 采购清单 <span class="tab-badge num">${uncheckedCount}</span></button>
-          <button class="${tab === 'tips' ? 'active' : ''}" data-diet-tab="tips">${icon('spark', { size: 14 })} 控腹与备菜</button>
+        <div class="seg diet-seg" role="tablist" aria-label="饮食视图切换">
+          <button class="${tab === 'today' ? 'active' : ''}" data-diet-tab="today">${icon('utensils', { size: 14 })} <span>今日<em class="hide-mob">食谱</em></span></button>
+          <button class="${tab === 'week' ? 'active' : ''}" data-diet-tab="week">${icon('calendar', { size: 14 })} <span>一周<em class="hide-mob">总览</em></span></button>
+          <button class="${tab === 'shop' ? 'active' : ''}" data-diet-tab="shop">${icon('cart', { size: 14 })} <span>采购<em class="hide-mob">清单</em></span> <span class="tab-badge num">${uncheckedCount}</span></button>
+          <button class="${tab === 'tips' ? 'active' : ''}" data-diet-tab="tips">${icon('spark', { size: 14 })} <span><em class="hide-mob">控腹与</em>备菜</span></button>
         </div>
       </div>
 

@@ -165,7 +165,7 @@ export function renderFitness(container, { store }) {
           </button>
         </div>
         <form class="todo-form" id="fit-quick-log-form" style="margin:12px 0 0">
-          <input type="text" name="note" value="${esc(todayLog?.note || '')}" placeholder="可选备注：如 晚饭后快走 30 分钟 / 俯卧撑 3 组…" autocomplete="off" />
+          <input type="text" name="note" value="${esc(todayLog?.note || '')}" placeholder="备注：如 快走 30 分钟 / 俯卧撑 3 组" autocomplete="off" />
           <button type="submit" class="btn ghost sm">${todayDone ? '更新打卡备注' : '带备注打卡'}</button>
         </form>
       </div>
