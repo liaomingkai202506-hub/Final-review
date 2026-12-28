@@ -1,5 +1,9 @@
 // 饮食规划、横琴/澳门分区采购清单与运动健身预留槽位默认配置。
 // 针对 175cm / 75kg 泡芙型男生（低肌肉、高体脂、无虾过敏、完整厨房）。
+import { daysBetween, shiftDate } from './dates.js';
+
+export const SHOPPING_PREP_DATE = '2026-12-29'; // 采购备菜日（周二去横琴 & 澳门超市）
+export const DIET_START_DATE = '2026-12-30';    // 食谱正式开跑第 1 天（周三）
 
 export const DIET_PROFILE = {
   heightCm: 175,
@@ -198,7 +202,7 @@ export const WEEK_MEALS = {
         title: '原味坚果 + 圣女果',
         items: ['原味坚果 15g', '圣女果 150g'],
         kcal: 160, protein: 5, carbs: 14, fat: 9,
-        prep: '周末去横琴/澳门采购前先垫垫肚子，避免饿着肚子逛超市乱买零食。',
+        prep: '如果当天有复习或出门办事，带一小把坚果和圣女果最抗饿。',
       },
       dinner: {
         title: '蒜香煎巴沙鱼柳 + 杂粮饭',
@@ -227,7 +231,7 @@ export const WEEK_MEALS = {
         title: '苹果（或乳清蛋白 1 勺）',
         items: ['苹果 1个', '（可选）乳清蛋白粉 1勺冲水'],
         kcal: 180, protein: 18, carbs: 22, fat: 1,
-        prep: '下午顺手把下周 2–3 天的鸡肉/猪里脊切好腌好分袋备菜。',
+        prep: '本轮最后一天（周二），顺便安排新一轮横琴/澳门采购与分袋备菜。',
       },
       dinner: {
         title: '嫩煎鸡胸肉 + 番茄木耳豆腐汤',
@@ -269,14 +273,14 @@ export const SHOPPING_ITEMS = [
   { id: 'mo_tofu', zone: 'macau', cat: '高蛋白肉蛋奶', name: '北豆腐 / 嫩豆腐', qty: '2–3 盒（600–750g）', note: '煮汤补植物蛋白和钙' },
   { id: 'mo_milk', zone: 'macau', cat: '高蛋白肉蛋奶', name: '脱脂或低脂纯牛奶', qty: '1 L（1 大盒）', note: '刚好喝 3–4 天不浪费' },
   { id: 'mo_yogurt', zone: 'macau', cat: '高蛋白肉蛋奶', name: '无糖酸奶（优先希腊风味）', qty: '1 大桶（700g–1kg）', note: '看配料表无白砂糖，高蛋白更抗饿' },
-  { id: 'mo_lettuce', zone: 'macau', cat: '绿叶菜（周一至周三先吃）', name: '生菜', qty: '2 颗', note: '先吃绿叶菜，避免放烂' },
-  { id: 'mo_spinach', zone: 'macau', cat: '绿叶菜（周一至周三先吃）', name: '菠菜 + 菜心', qty: '各 1 把', note: '周一煮汤、周二蒜炒' },
-  { id: 'mo_broccoli', zone: 'macau', cat: '耐放蔬菜（周三至周日吃）', name: '西兰花', qty: '2 颗', note: '冰箱放一周不坏，饱腹感强' },
-  { id: 'mo_tomato', zone: 'macau', cat: '耐放蔬菜（周三至周日吃）', name: '番茄', qty: '5 个', note: '做酸汤鱼、滑肉汤、凉拌' },
-  { id: 'mo_cucumber', zone: 'macau', cat: '耐放蔬菜（周三至周日吃）', name: '黄瓜', qty: '3 根', note: '早餐搭配、凉拌、快炒' },
-  { id: 'mo_pepper', zone: 'macau', cat: '耐放蔬菜（周三至周日吃）', name: '彩椒 / 青椒', qty: '3 个', note: '炒牛肉、炒鸡胸提色提味' },
-  { id: 'mo_carrot', zone: 'macau', cat: '耐放蔬菜（周三至周日吃）', name: '胡萝卜', qty: '2 根', note: '耐放百搭' },
-  { id: 'mo_mushroom', zone: 'macau', cat: '耐放蔬菜（周三至周日吃）', name: '金针菇 + 杏鲍菇', qty: '金针菇 2 包 + 杏鲍菇 2 根', note: '增加咀嚼感与鲜味' },
+  { id: 'mo_lettuce', zone: 'macau', cat: '绿叶菜（第 1–3 天先吃：周三至周五）', name: '生菜', qty: '2 颗', note: '先吃绿叶菜，避免放烂' },
+  { id: 'mo_spinach', zone: 'macau', cat: '绿叶菜（第 1–3 天先吃：周三至周五）', name: '菠菜 + 菜心', qty: '各 1 把', note: '第 1 天（周三）煮汤、第 2 天（周四）蒜炒' },
+  { id: 'mo_broccoli', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '西兰花', qty: '2 颗', note: '冰箱放一周不坏，饱腹感强' },
+  { id: 'mo_tomato', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '番茄', qty: '5 个', note: '做酸汤鱼、滑肉汤、凉拌' },
+  { id: 'mo_cucumber', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '黄瓜', qty: '3 根', note: '早餐搭配、凉拌、快炒' },
+  { id: 'mo_pepper', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '彩椒 / 青椒', qty: '3 个', note: '炒牛肉、炒鸡胸提色提味' },
+  { id: 'mo_carrot', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '胡萝卜', qty: '2 根', note: '耐放百搭' },
+  { id: 'mo_mushroom', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '金针菇 + 杏鲍菇', qty: '金针菇 2 包 + 杏鲍菇 2 根', note: '增加咀嚼感与鲜味' },
   { id: 'mo_aromatics', zone: 'macau', cat: '葱姜蒜与水果', name: '大蒜 + 生姜 + 小葱', qty: '蒜 1–2 头、姜 1 块、葱 1 把', note: '完整厨房提香灵魂' },
   { id: 'mo_fruits', zone: 'macau', cat: '葱姜蒜与水果', name: '苹果 + 圣女果', qty: '苹果 4 个 + 圣女果 1 盒', note: '低 GI 水果，加餐抗饿' },
 ];
@@ -291,8 +295,8 @@ export const KITCHEN_RULES = [
     body: '切片后加 1 勺生抽 + 黑胡椒 + 半勺料酒 + 半勺玉米淀粉 + 2 勺清水抓匀腌 10 分钟。喷薄油中大火快炒变色立刻盛出，嫩滑不柴。',
   },
   {
-    title: '周末半小时备菜法',
-    body: '肉买回来按 180g/份切好腌好分袋：周一至周三放冷藏，周四至周日放冷冻（提前一晚移冷藏解冻）。杂粮饭一次煮 3 顿量分盒，15 分钟开饭。',
+    title: '采购日半小时备菜法（周二晚上做完省一半时间）',
+    body: '肉买回来按 180g/份切好腌好分袋：第 1–3 天（周三至周五）吃的放冷藏，第 4–7 天吃的放冷冻（提前一晚移冷藏解冻）。杂粮饭一次煮 3 顿量分盒，15 分钟开饭。',
   },
   {
     title: '横琴过关红线备忘',
@@ -311,8 +315,8 @@ export const DEFAULT_FITNESS_SLOTS = {
   7: { title: '完全休息与周复盘', type: 'rest', duration: '', note: '早起空腹记录体重与肚脐腰围变化' },
 };
 
-export function dayTotals(weekday) {
-  const day = WEEK_MEALS[weekday] || WEEK_MEALS[1];
+export function dayTotals(cycleDay) {
+  const day = WEEK_MEALS[cycleDay] || WEEK_MEALS[1];
   return MEAL_SLOTS.reduce(
     (acc, slot) => {
       const m = day.meals[slot.id];
@@ -325,4 +329,41 @@ export function dayTotals(weekday) {
     },
     { kcal: 0, protein: 0, carbs: 0, fat: 0 }
   );
+}
+
+/**
+ * 返回任意日期对应的食谱排期状态：
+ * - 12/29 为采购日，12/30 起按每 7 天一轮（周三 第1天 ~ 下周二 第7天）循环。
+ */
+export function dietPlanForDate(date) {
+  const diff = daysBetween(DIET_START_DATE, date);
+  if (diff < 0) {
+    return {
+      started: false,
+      isShopDay: date === SHOPPING_PREP_DATE,
+      daysUntilStart: -diff,
+      cycleDay: 1,
+      weekIndex: 0,
+      plan: WEEK_MEALS[1],
+      totals: dayTotals(1),
+    };
+  }
+  const cycleDay = (diff % 7) + 1;
+  const weekIndex = Math.floor(diff / 7) + 1;
+  return {
+    started: true,
+    isShopDay: false,
+    daysUntilStart: 0,
+    cycleDay,
+    weekIndex,
+    plan: WEEK_MEALS[cycleDay] || WEEK_MEALS[1],
+    totals: dayTotals(cycleDay),
+  };
+}
+
+/** 返回当前所处 7 天食谱周期的起始日（若尚未到 12/30，则返回 12/30） */
+export function currentCycleStartDate(refDate) {
+  const diff = daysBetween(DIET_START_DATE, refDate);
+  if (diff < 0) return DIET_START_DATE;
+  return shiftDate(DIET_START_DATE, Math.floor(diff / 7) * 7);
 }

@@ -1,5 +1,5 @@
 // Service Worker 模板：build-content.mjs 会填入版本号与预缓存清单。
-const CACHE_NAME = 'final-review-1jbrxqv';
+const CACHE_NAME = 'final-review-3vib70';
 const PRECACHE = [
  "./",
  "index.html",

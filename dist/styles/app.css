@@ -808,6 +808,12 @@ html[data-theme="graphite"] .side-nav a.active {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cal-study-pill.done { opacity: 0.45; text-decoration: line-through; }
+.cal-life-pill {
+  font-size: 0.63rem; padding: 1px 4px; border-radius: 4px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cal-life-pill.shop { background: var(--warn-soft); color: var(--warn); }
+.cal-life-pill.start { background: var(--good-soft); color: var(--good); }
 .cal-task-dots { display: flex; gap: 3px; margin-top: auto; }
 .cal-task-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .cal-task-dots i.done { background: var(--good); }
@@ -1533,6 +1539,25 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
 .today-fit-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .today-fit-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
 .today-fit-card.is-done { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.today-shop-card {
+  padding: 16px 18px;
+  border-left: 4px solid var(--warn);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.today-diet-prep {
+  padding: 10px 12px; border-radius: 9px;
+  background: var(--surface-sub); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.today-diet-prep-title { font-weight: 600; font-size: 0.86rem; line-height: 1.4; }
+.prep-banner-card {
+  padding: 18px 20px;
+  border-left: 4px solid var(--warn);
+  display: flex; flex-direction: column; gap: 11px;
+}
+.prep-badge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.prep-banner-card h2 { font-size: 1.12rem; }
+.prep-preview-card { padding: 16px 18px; }
 
 /* 日历右侧：食谱与运动联动行 */
 .cal-lifestyle-strip { display: flex; flex-direction: column; gap: 6px; }
@@ -1987,7 +2012,7 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
   .cal-grid { gap: 3px; }
   .cal-cell { min-height: 52px; padding: 3px 2px; border-radius: 7px; }
   .cal-day-num { font-size: 0.74rem; }
-  .cal-exam-dot, .cal-study-pill { font-size: 0.58rem; padding: 1px 2px; }
+  .cal-exam-dot, .cal-study-pill, .cal-life-pill { font-size: 0.58rem; padding: 1px 2px; }
   .cal-legend { flex-wrap: wrap; gap: 10px; }
 
   /* 「讲义阅读」「刷卡」「统计与设置」手机端 */

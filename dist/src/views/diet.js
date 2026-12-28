@@ -1,10 +1,11 @@
 // 「每日食谱与采购」视图：今日四餐打卡 + 饮水追踪 + 一周总览 + 横琴/澳门分区采购清单 + 控腹备菜技巧。
 import {
-  dateKey, shiftDate, formatDateCN, shortDate, isoWeekday,
+  dateKey, shiftDate, formatDateCN, shortDate, weekdayCN,
 } from '../dates.js';
 import {
-  DIET_PROFILE, MEAL_SLOTS, WEEKDAY_NAMES, WEEK_MEALS,
-  SHOPPING_ITEMS, KITCHEN_RULES, dayTotals,
+  DIET_PROFILE, DIET_START_DATE, SHOPPING_PREP_DATE, MEAL_SLOTS,
+  WEEK_MEALS, SHOPPING_ITEMS, KITCHEN_RULES, dayTotals,
+  dietPlanForDate, currentCycleStartDate,
 } from '../diet-data.js';
 import { esc, progressRing, sparkle, toast } from '../ui.js';
 import { icon } from '../icons.js';
@@ -67,10 +68,98 @@ export function renderDiet(container, { store, subTab = 'today', dateParam = nul
 }
 
 function renderTodayDiet(store, day, today) {
-  const wd = isoWeekday(day);
-  const dayPlan = WEEK_MEALS[wd] || WEEK_MEALS[1];
-  const totals = dayTotals(wd);
+  const info = dietPlanForDate(day);
   const isToday = day === today;
+  const cups = store.getWater(day);
+  const waterMl = cups * DIET_PROFILE.cupMl;
+  const waterGoalMl = DIET_PROFILE.waterCupsGoal * DIET_PROFILE.cupMl;
+
+  const waterCardHtml = `
+      <div class="card water-card">
+        <div class="side-card-head">
+          <h3>${icon('droplet', { size: 16 })} ${isToday ? '今日饮水' : '当日饮水'}</h3>
+          <strong class="num">${waterMl} <span class="muted small">/ ${waterGoalMl} ml</span></strong>
+        </div>
+        <div class="water-cups" aria-label="饮水杯数打卡">
+          ${Array.from({ length: DIET_PROFILE.waterCupsGoal }, (_, i) => `
+            <button class="water-cup ${i < cups ? 'filled' : ''}" data-set-water="${i + 1 === cups ? i : i + 1}" title="第 ${i + 1} 杯（${(i + 1) * DIET_PROFILE.cupMl} ml）" aria-label="饮水 ${i + 1} 杯">
+              ${icon('droplet', { size: 15, fill: i < cups ? 'currentColor' : 'none' })}
+            </button>`).join('')}
+        </div>
+        <div class="water-actions">
+          <button class="btn ghost sm" data-add-water="-1">−1 杯</button>
+          <button class="btn primary sm" style="flex:1" data-add-water="1">${icon('plus', { size: 14 })} 喝了 1 杯（250ml）</button>
+        </div>
+        <div class="muted small">已喝 <strong class="num">${cups}</strong> 杯 · 戒掉含糖饮料与奶茶</div>
+      </div>`;
+
+  // 尚未到达 12/30 正式开跑日（12/28 预告 / 12/29 横琴采购备菜日）
+  if (!info.started) {
+    const itemsAll = allShoppingItems(store);
+    const doneShop = itemsAll.filter((it) => store.isShopChecked(it.id)).length;
+    const remainShop = itemsAll.length - doneShop;
+    const shopPct = itemsAll.length ? Math.round((doneShop / itemsAll.length) * 100) : 0;
+    const day1 = WEEK_MEALS[1];
+    const day1Totals = dayTotals(1);
+
+    return `
+      <div class="diet-banner-row">
+        <div class="date-nav-group">
+          <button class="chip" data-diet-day="${shiftDate(day, -1)}">${icon('arrowLeft', { size: 14 })} 前一天</button>
+          <span class="date-nav-cur">${formatDateCN(day)}${isToday ? ' · 今天' : ''}</span>
+          <button class="chip" data-diet-day="${shiftDate(day, 1)}">后一天 ${icon('arrowRight', { size: 14 })}</button>
+          <button class="chip accent" data-diet-day="${DIET_START_DATE}">预览 12/30 首日</button>
+        </div>
+        <span class="pill-soft">${esc(DIET_PROFILE.allergyNote)}</span>
+      </div>
+
+      <div class="diet-summary-grid">
+        <div class="card prep-banner-card">
+          <div class="prep-badge-row">
+            <span class="pill-soft">${info.isShopDay ? '采购备菜日 · 12/29 周二' : `距开跑还有 ${info.daysUntilStart} 天`}</span>
+            <span class="muted small num">开跑日：${shortDate(DIET_START_DATE)} 周三</span>
+          </div>
+          <h2>${info.isShopDay ? '今天去横琴 & 澳门采购，明天正式开吃' : '明天（12/29）去横琴采购，后天（12/30）食谱开跑'}</h2>
+          <p class="muted small" style="margin:0;line-height:1.6">
+            ${info.isShopDay
+              ? '横琴超市买干货、主食和低卡调味；回澳门本地超市买肉、蛋、奶和新鲜蔬菜。晚上顺手把前 3 天的鸡胸/瘦牛肉/猪里脊切块腌好分袋，明天 15 分钟就能开饭。'
+              : '现在可以先点进采购清单，把家里已经有的调料或主食提前划掉，明天去横琴逛超市按清单逐项勾选就行。饮水打卡今天就可以先开始！'}
+          </p>
+          <div class="mini-prog">
+            <div class="mini-prog-bar"><div style="width:${shopPct}%;background:var(--good)"></div></div>
+            <span class="num">采购进度 ${doneShop}/${itemsAll.length}</span>
+          </div>
+          <div class="btn-row">
+            <a class="btn primary sm" href="#/diet/shop">${icon('cart', { size: 14 })} ${remainShop ? `打开采购清单（待买 ${remainShop} 项）` : '已全部买齐 · 查看清单'}</a>
+            <button class="btn ghost sm" data-diet-day="${DIET_START_DATE}">预览 ${shortDate(DIET_START_DATE)} 第 1 天食谱 →</button>
+          </div>
+        </div>
+
+        ${waterCardHtml}
+      </div>
+
+      <div class="card prep-preview-card">
+        <div class="sec-head" style="margin-bottom:10px">
+          <h3>${icon('utensils', { size: 15 })} 首日食谱抢先看 · ${formatDateCN(DIET_START_DATE)}（第 1 天 · ${esc(day1.theme)}）</h3>
+          <span class="muted small num">${day1Totals.kcal} kcal · 蛋白 ${day1Totals.protein}g</span>
+        </div>
+        <div class="week-meal-list">
+          ${MEAL_SLOTS.map((slot) => {
+            const m = day1.meals[slot.id];
+            return `
+              <div class="week-meal-row">
+                <span class="week-meal-lbl">${slot.label.replace('下午', '')}</span>
+                <span class="week-meal-txt">${esc(m.title)}</span>
+                <span class="muted small num">${m.kcal} kcal · ${m.protein}g</span>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  const dayPlan = info.plan;
+  const totals = info.totals;
 
   let eatenKcal = 0;
   let eatenProtein = 0;
@@ -92,9 +181,6 @@ function renderTodayDiet(store, day, today) {
   }
 
   const mealPct = Math.round((checkedMeals / MEAL_SLOTS.length) * 100);
-  const cups = store.getWater(day);
-  const waterMl = cups * DIET_PROFILE.cupMl;
-  const waterGoalMl = DIET_PROFILE.waterCupsGoal * DIET_PROFILE.cupMl;
 
   const macroRow = (label, cur, goal, unit, color) => {
     const pct = Math.min(100, Math.round((cur / Math.max(1, goal)) * 100));
@@ -169,7 +255,7 @@ function renderTodayDiet(store, day, today) {
         <div class="nutrition-left">
           ${progressRing(mealPct, { size: 66, stroke: 6, color: 'var(--good)', label: `${checkedMeals}/4` })}
           <div>
-            <div class="page-kicker">${WEEKDAY_NAMES[wd]}主题</div>
+            <div class="page-kicker">第 ${info.weekIndex} 轮 · 第 ${info.cycleDay} 天（${weekdayCN(day)}）</div>
             <h3>${esc(dayPlan.theme)}</h3>
             <div class="muted small">当日满额约 <strong class="num">${totals.kcal} kcal</strong> · 蛋白 <strong class="num">${totals.protein}g</strong></div>
           </div>
@@ -182,23 +268,7 @@ function renderTodayDiet(store, day, today) {
         </div>
       </div>
 
-      <div class="card water-card">
-        <div class="side-card-head">
-          <h3>${icon('droplet', { size: 16 })} 今日饮水</h3>
-          <strong class="num">${waterMl} <span class="muted small">/ ${waterGoalMl} ml</span></strong>
-        </div>
-        <div class="water-cups" aria-label="饮水杯数打卡">
-          ${Array.from({ length: DIET_PROFILE.waterCupsGoal }, (_, i) => `
-            <button class="water-cup ${i < cups ? 'filled' : ''}" data-set-water="${i + 1 === cups ? i : i + 1}" title="第 ${i + 1} 杯（${(i + 1) * DIET_PROFILE.cupMl} ml）" aria-label="饮水 ${i + 1} 杯">
-              ${icon('droplet', { size: 15, fill: i < cups ? 'currentColor' : 'none' })}
-            </button>`).join('')}
-        </div>
-        <div class="water-actions">
-          <button class="btn ghost sm" data-add-water="-1">−1 杯</button>
-          <button class="btn primary sm" style="flex:1" data-add-water="1">${icon('plus', { size: 14 })} 喝了 1 杯（250ml）</button>
-        </div>
-        <div class="muted small">已喝 <strong class="num">${cups}</strong> 杯 · 戒掉含糖饮料与奶茶</div>
-      </div>
+      ${waterCardHtml}
     </div>
 
     <div class="meals-grid">
@@ -208,22 +278,21 @@ function renderTodayDiet(store, day, today) {
 }
 
 function renderWeekOverview(today) {
-  const todayWd = isoWeekday(today);
-  // 计算本周周一到周日的实际日期，方便一键跳到具体那天
-  const mondayDate = shiftDate(today, -(todayWd - 1));
+  const cycleStart = currentCycleStartDate(today);
 
-  const cards = [1, 2, 3, 4, 5, 6, 7].map((wd) => {
-    const plan = WEEK_MEALS[wd];
-    const totals = dayTotals(wd);
-    const dKey = shiftDate(mondayDate, wd - 1);
-    const isTod = wd === todayWd;
+  const cards = [1, 2, 3, 4, 5, 6, 7].map((cycleDay) => {
+    const plan = WEEK_MEALS[cycleDay];
+    const totals = dayTotals(cycleDay);
+    const dKey = shiftDate(cycleStart, cycleDay - 1);
+    const isTod = dKey === today;
+    const isLaunch = dKey === DIET_START_DATE;
 
     return `
       <article class="card week-day-card ${isTod ? 'is-today' : ''}">
         <div class="week-day-head">
           <div>
-            <span class="week-day-name">${WEEKDAY_NAMES[wd]} <small class="muted num">${shortDate(dKey)}</small></span>
-            ${isTod ? '<span class="pill-soft" style="margin-left:6px">今天</span>' : ''}
+            <span class="week-day-name">第 ${cycleDay} 天 · ${weekdayCN(dKey)} <small class="muted num">${shortDate(dKey)}</small></span>
+            ${isTod ? '<span class="pill-soft" style="margin-left:6px">今天</span>' : isLaunch ? '<span class="pill-soft" style="margin-left:6px">首日</span>' : ''}
             <div class="muted small">${esc(plan.theme)}</div>
           </div>
           <div class="week-day-kcal num">
@@ -242,7 +311,7 @@ function renderWeekOverview(today) {
           }).join('')}
         </div>
         <div class="week-day-foot">
-          <button class="btn ghost sm full" data-open-diet-day="${dKey}">查看 ${WEEKDAY_NAMES[wd]}详细份量与做法 →</button>
+          <button class="btn ghost sm full" data-open-diet-day="${dKey}">查看 ${shortDate(dKey)} 详细份量与做法 →</button>
         </div>
       </article>`;
   }).join('');
@@ -250,8 +319,8 @@ function renderWeekOverview(today) {
   return `
     <div class="card info-strip" style="margin-bottom:16px">
       <div>
-        <strong>一周轮换逻辑：前三天吃绿叶菜，后四天吃耐放菜</strong>
-        <div class="muted small">所有食材按精确份量匹配采购清单，基本不烂菜、不浪费。肉类提前周末切块腌好分袋，平时 15 分钟开饭。</div>
+        <strong>排期节奏：${shortDate(SHOPPING_PREP_DATE)} 周二横琴采购 → ${shortDate(DIET_START_DATE)} 周三开跑第 1 天</strong>
+        <div class="muted small">每轮 7 天（周三～下周二）：前 3 天先吃绿叶菜，后 4 天吃耐放菜，采购完分袋腌肉几乎零浪费。</div>
       </div>
       <a class="btn primary sm" href="#/diet/shop">${icon('cart', { size: 14 })} 去采购清单</a>
     </div>

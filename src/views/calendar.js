@@ -6,7 +6,10 @@ import {
 import { docUrl } from '../router.js';
 import { esc, subjectMap, subPill, sparkle, toast } from '../ui.js';
 import { icon } from '../icons.js';
-import { WEEK_MEALS, DIET_PROFILE } from '../diet-data.js';
+import {
+  DIET_PROFILE, DIET_START_DATE, SHOPPING_PREP_DATE,
+  SHOPPING_ITEMS, dietPlanForDate,
+} from '../diet-data.js';
 import { getFitnessSlot } from './fitness.js';
 
 let viewYear = null;
@@ -74,6 +77,8 @@ export function renderCalendar(container, { data, store, param }) {
             const done = store.isSessionDone(st.id);
             return `<span class="cal-study-pill ${done ? 'done' : ''}" style="--sub:${sub.color}">${esc(sub.short || sub.name.slice(0, 2))}</span>`;
           }).join('')}
+          ${cell.key === SHOPPING_PREP_DATE ? `<span class="cal-life-pill shop">采 · 横琴</span>` : ''}
+          ${cell.key === DIET_START_DATE ? `<span class="cal-life-pill start">食 · 开跑</span>` : ''}
         </div>
         ${tasks.length || mealCnt || fitDone ? `<div class="cal-task-dots">
           ${tasks.slice(0, 3).map((t) => `<i class="${t.done ? 'done' : ''}"></i>`).join('')}
@@ -88,11 +93,14 @@ export function renderCalendar(container, { data, store, param }) {
   const selStudies = selItems.filter((x) => x.kind === 'study');
   const selTasks = store.tasksOn(selectedDate);
   const selWd = isoWeekday(selectedDate);
-  const selDietPlan = WEEK_MEALS[selWd] || WEEK_MEALS[1];
+  const selDiet = dietPlanForDate(selectedDate);
   const selMealCnt = store.dayMealCount(selectedDate);
   const selWater = store.getWater(selectedDate);
   const selFitSlot = getFitnessSlot(store, selWd);
   const selFitDone = store.isWorkoutDone(selectedDate);
+  const customShop = store.get().shopping?.custom || [];
+  const totalShop = SHOPPING_ITEMS.length + customShop.length;
+  const doneShop = [...SHOPPING_ITEMS, ...customShop].filter((x) => store.isShopChecked(x.id)).length;
 
   const detailHtml = `
     <div class="cal-detail card">
@@ -139,14 +147,23 @@ export function renderCalendar(container, { data, store, param }) {
 
       <div class="cal-divider"></div>
       <div class="cal-lifestyle-strip">
-        <a class="cal-life-row" href="#/diet?date=${selectedDate}">
-          <span class="cal-life-ico">${icon('utensils', { size: 14 })}</span>
-          <div class="cal-life-main">
-            <strong>食谱 · ${esc(selDietPlan.theme)}</strong>
-            <span class="muted small num">打卡 ${selMealCnt}/4 餐 · 饮水 ${selWater}/${DIET_PROFILE.waterCupsGoal} 杯</span>
-          </div>
-          <span class="muted small">→</span>
-        </a>
+        ${selDiet.started ? `
+          <a class="cal-life-row" href="#/diet?date=${selectedDate}">
+            <span class="cal-life-ico">${icon('utensils', { size: 14 })}</span>
+            <div class="cal-life-main">
+              <strong>食谱第 ${selDiet.cycleDay} 天 · ${esc(selDiet.plan.theme)}</strong>
+              <span class="muted small num">打卡 ${selMealCnt}/4 餐 · 饮水 ${selWater}/${DIET_PROFILE.waterCupsGoal} 杯</span>
+            </div>
+            <span class="muted small">→</span>
+          </a>` : `
+          <a class="cal-life-row" href="#/diet/shop">
+            <span class="cal-life-ico">${icon('cart', { size: 14 })}</span>
+            <div class="cal-life-main">
+              <strong>${selDiet.isShopDay ? '横琴 & 澳门超市采购日' : `食谱 ${shortDate(DIET_START_DATE)} 正式开跑`}</strong>
+              <span class="muted small num">${selDiet.isShopDay ? `采购清单已购 ${doneShop}/${totalShop} 项 · 明日开吃` : `${shortDate(SHOPPING_PREP_DATE)} 去横琴采购 · 已勾 ${doneShop}/${totalShop}`}</span>
+            </div>
+            <span class="muted small">→</span>
+          </a>`}
         <a class="cal-life-row" href="#/fitness">
           <span class="cal-life-ico">${icon('dumbbell', { size: 14 })}</span>
           <div class="cal-life-main">

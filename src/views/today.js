@@ -8,7 +8,10 @@ import { esc, progressRing, sparkle, subjectMap, checkProgress, subPill, toast }
 import { cardStats } from '../fsrs.js';
 import { habitStreak, heatmapDays } from '../quiz.js';
 import { icon } from '../icons.js';
-import { DIET_PROFILE, MEAL_SLOTS, WEEK_MEALS, dayTotals } from '../diet-data.js';
+import {
+  DIET_PROFILE, DIET_START_DATE, SHOPPING_PREP_DATE,
+  MEAL_SLOTS, SHOPPING_ITEMS, dietPlanForDate,
+} from '../diet-data.js';
 import { getFitnessSlot } from './fitness.js';
 
 let showAddHabit = false;
@@ -39,20 +42,31 @@ export function renderToday(container, { data, store, date, pomo }) {
   const wrongCount = Object.keys(st.wrongs || {}).length;
   const miniHeat = heatmapDays(st.activity, today, 14);
 
-  // 当日食谱与运动预留状态
+  // 当日食谱与运动预留状态（12/29 为采购日，12/30 正式开跑第 1 天）
   const wd = isoWeekday(activeDate);
-  const dayMealsPlan = WEEK_MEALS[wd] || WEEK_MEALS[1];
-  const dayMealTotals = dayTotals(wd);
+  const dietInfo = dietPlanForDate(activeDate);
+  const dayMealsPlan = dietInfo.plan;
+  const dayMealTotals = dietInfo.totals;
   let mealsDoneCount = 0;
   let eatenKcal = 0;
   let eatenProtein = 0;
-  for (const slot of MEAL_SLOTS) {
-    if (store.isMealDone(activeDate, slot.id)) {
-      mealsDoneCount++;
-      eatenKcal += dayMealsPlan.meals[slot.id]?.kcal || 0;
-      eatenProtein += dayMealsPlan.meals[slot.id]?.protein || 0;
+  if (dietInfo.started) {
+    for (const slot of MEAL_SLOTS) {
+      if (store.isMealDone(activeDate, slot.id)) {
+        mealsDoneCount++;
+        eatenKcal += dayMealsPlan.meals[slot.id]?.kcal || 0;
+        eatenProtein += dayMealsPlan.meals[slot.id]?.protein || 0;
+      }
     }
   }
+  const allShopCount = SHOPPING_ITEMS.length + (st.shopping?.custom?.length || 0);
+  const doneShopCount = [
+    ...SHOPPING_ITEMS,
+    ...(st.shopping?.custom || []),
+  ].filter((x) => store.isShopChecked(x.id)).length;
+  const remainShopCount = Math.max(0, allShopCount - doneShopCount);
+  const shopPct = allShopCount ? Math.round((doneShopCount / allShopCount) * 100) : 0;
+
   const waterCups = store.getWater(activeDate);
   const fitSlot = getFitnessSlot(store, wd);
   const fitDone = store.isWorkoutDone(activeDate);
@@ -143,7 +157,27 @@ export function renderToday(container, { data, store, date, pomo }) {
       </article>`;
   }
 
-  if (!studySessions.length && !exams.length) {
+  // 12/29 采购日主提醒卡片（直接呈现在当天日程流里）
+  if (activeDate === SHOPPING_PREP_DATE) {
+    agendaHtml += `
+      <article class="card today-shop-card">
+        <div class="session-top">
+          <div class="session-meta">
+            <span class="zone-pill hengqin">横琴 &amp; 澳门采购日</span>
+            <span class="time-pill num">已购 ${doneShopCount}/${allShopCount} 项</span>
+          </div>
+          <a class="btn primary sm" href="#/diet/shop">${icon('cart', { size: 14 })} 打开采购清单</a>
+        </div>
+        <h3 class="session-title" style="margin:6px 0 4px">去横琴买干货调料 + 澳门超市补生鲜肉蛋奶菜</h3>
+        <p class="session-tip">明天（${shortDate(DIET_START_DATE)} 周三）食谱正式开跑第 1 天。提醒：生熟肉、鲜蛋、鲜叶菜勿从横琴带过关，回澳门超市买更稳妥；晚上把前 3 天的肉切块腌好分袋。</p>
+        <div class="mini-prog">
+          <div class="mini-prog-bar"><div style="width:${shopPct}%;background:var(--good)"></div></div>
+          <span class="num">${shopPct}%</span>
+        </div>
+      </article>`;
+  }
+
+  if (!studySessions.length && !exams.length && activeDate !== SHOPPING_PREP_DATE) {
     if (activeDate < '2026-12-25') {
       const firstS = data.plan.find((x) => x.kind === 'study');
       const firstSub = firstS ? sMap[firstS.subject] : null;
@@ -308,24 +342,33 @@ export function renderToday(container, { data, store, date, pomo }) {
         <aside class="today-side stack">
           <div class="card side-card today-diet-card">
             <div class="side-card-head">
-              <h3>${icon('utensils', { size: 15 })} ${isToday ? '今日食谱' : '当日食谱'}</h3>
-              <a class="link-soft small" href="#/diet?date=${activeDate}">详情与采购 →</a>
+              <h3>${icon('utensils', { size: 15 })} ${dietInfo.started ? `${isToday ? '今日食谱' : '当日食谱'} · 第${dietInfo.cycleDay}天` : dietInfo.isShopDay ? '今日采购备菜' : '食谱即将开跑'}</h3>
+              <a class="link-soft small" href="${dietInfo.started ? `#/diet?date=${activeDate}` : '#/diet/shop'}">${dietInfo.started ? '详情与采购 →' : '采购清单 →'}</a>
             </div>
-            <div class="today-meal-list">
-              ${MEAL_SLOTS.map((slot) => {
-                const m = dayMealsPlan.meals[slot.id];
-                const done = store.isMealDone(activeDate, slot.id);
-                return `
-                  <button class="today-meal-row ${done ? 'done' : ''}" data-today-meal="${slot.id}">
-                    <span class="mini-chk">${done ? '✓' : ''}</span>
-                    <span class="today-meal-lbl">${slot.label.replace('下午', '')}</span>
-                    <span class="today-meal-title">${esc(m.title)}</span>
-                    <span class="muted small num">${m.protein}g</span>
-                  </button>`;
-              }).join('')}
-            </div>
+            ${dietInfo.started ? `
+              <div class="today-meal-list">
+                ${MEAL_SLOTS.map((slot) => {
+                  const m = dayMealsPlan.meals[slot.id];
+                  const done = store.isMealDone(activeDate, slot.id);
+                  return `
+                    <button class="today-meal-row ${done ? 'done' : ''}" data-today-meal="${slot.id}">
+                      <span class="mini-chk">${done ? '✓' : ''}</span>
+                      <span class="today-meal-lbl">${slot.label.replace('下午', '')}</span>
+                      <span class="today-meal-title">${esc(m.title)}</span>
+                      <span class="muted small num">${m.protein}g</span>
+                    </button>`;
+                }).join('')}
+              </div>` : `
+              <div class="today-diet-prep">
+                <div class="today-diet-prep-title">${dietInfo.isShopDay ? '明天 12/30（周三）正式开吃第 1 天' : `后天 12/30（周三）开跑 · 明天 12/29 去横琴采购`}</div>
+                <div class="muted small num">${remainShopCount ? `采购清单待买 ${remainShopCount} / ${allShopCount} 项` : '采购清单已全部买齐！'}</div>
+                <div class="btn-row" style="margin-top:6px">
+                  <a class="btn primary sm" style="flex:1" href="#/diet/shop">${icon('cart', { size: 13 })} 采购清单</a>
+                  <a class="btn ghost sm" style="flex:1" href="#/diet?date=${DIET_START_DATE}">预览首日</a>
+                </div>
+              </div>`}
             <div class="today-diet-foot">
-              <div class="muted small num">已吃 <strong>${eatenKcal}</strong>/${dayMealTotals.kcal} kcal · 蛋白 <strong>${eatenProtein}g</strong></div>
+              ${dietInfo.started ? `<div class="muted small num">已吃 <strong>${eatenKcal}</strong>/${dayMealTotals.kcal} kcal · 蛋白 <strong>${eatenProtein}g</strong></div>` : ''}
               <div class="today-water-bar">
                 <span class="muted small num">${icon('droplet', { size: 13 })} 饮水 ${waterCups}/${DIET_PROFILE.waterCupsGoal} 杯</span>
                 <button class="chip sm-chip" id="btn-today-water">+1杯</button>

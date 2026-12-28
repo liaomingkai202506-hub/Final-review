@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore, STORAGE_KEY } from '../src/store.js';
-import { WEEK_MEALS, SHOPPING_ITEMS, MEAL_SLOTS, dayTotals } from '../src/diet-data.js';
+import {
+  WEEK_MEALS, SHOPPING_ITEMS, MEAL_SLOTS, dayTotals,
+  dietPlanForDate, currentCycleStartDate, DIET_START_DATE, SHOPPING_PREP_DATE,
+} from '../src/diet-data.js';
 import { isoWeekday } from '../src/dates.js';
 import { parseHash } from '../src/router.js';
 
@@ -131,4 +134,29 @@ test('diet-data covers 7 days, is shrimp-free, and maps weekdays accurately', ()
   assert.ok(SHOPPING_ITEMS.some((x) => x.zone === 'hengqin'));
   assert.ok(SHOPPING_ITEMS.some((x) => x.zone === 'macau'));
   assert.equal(SHOPPING_ITEMS.some((x) => x.name.includes('虾')), false, 'shrimp item in shopping list');
+
+  // 12/29 采购日，12/30 正式开跑第 1 天，每 7 天一轮
+  assert.equal(SHOPPING_PREP_DATE, '2026-12-29');
+  assert.equal(DIET_START_DATE, '2026-12-30');
+  const d28 = dietPlanForDate('2026-12-28');
+  assert.equal(d28.started, false);
+  assert.equal(d28.isShopDay, false);
+  assert.equal(d28.daysUntilStart, 2);
+  const d29 = dietPlanForDate('2026-12-29');
+  assert.equal(d29.started, false);
+  assert.equal(d29.isShopDay, true);
+  assert.equal(d29.daysUntilStart, 1);
+  const d30 = dietPlanForDate('2026-12-30');
+  assert.equal(d30.started, true);
+  assert.equal(d30.cycleDay, 1);
+  assert.equal(d30.weekIndex, 1);
+  const d05 = dietPlanForDate('2027-01-05');
+  assert.equal(d05.cycleDay, 7);
+  assert.equal(d05.weekIndex, 1);
+  const d06 = dietPlanForDate('2027-01-06');
+  assert.equal(d06.cycleDay, 1);
+  assert.equal(d06.weekIndex, 2);
+  assert.equal(currentCycleStartDate('2026-12-28'), '2026-12-30');
+  assert.equal(currentCycleStartDate('2027-01-03'), '2026-12-30');
+  assert.equal(currentCycleStartDate('2027-01-06'), '2027-01-06');
 });
