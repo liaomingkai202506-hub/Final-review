@@ -231,7 +231,7 @@ export const WEEK_MEALS = {
         title: '苹果（或乳清蛋白 1 勺）',
         items: ['苹果 1个', '（可选）乳清蛋白粉 1勺冲水'],
         kcal: 180, protein: 18, carbs: 22, fat: 1,
-        prep: '本轮最后一天（周二），顺便安排新一轮横琴/澳门采购与分袋备菜。',
+        prep: '本轮最后一天（周二），顺便安排新一轮超市采购与分袋备菜。',
       },
       dinner: {
         title: '嫩煎鸡胸肉 + 番茄木耳豆腐汤',
@@ -243,46 +243,60 @@ export const WEEK_MEALS = {
   },
 };
 
-export const SHOPPING_ITEMS = [
-  // 横琴超市（干货 / 主食 / 调料，过关安全）
-  { id: 'hq_oats', zone: 'hengqin', cat: '主食与干粮', name: '纯燕麦片（快熟原味）', qty: '1 袋（500g–1kg）', note: '看配料表只有燕麦，不买水果脆片，够吃 2–4 周' },
-  { id: 'hq_rice', zone: 'hengqin', cat: '主食与干粮', name: '杂粮米 / 三色糙米', qty: '1 袋（1kg）', note: '与白米 1:1 混煮，够吃 2 周' },
-  { id: 'hq_soba', zone: 'hengqin', cat: '主食与干粮', name: '干荞麦面（非油炸）', qty: '1 袋（400–500g）', note: '选荞麦粉排在配料表前两位的' },
-  { id: 'hq_toast', zone: 'hengqin', cat: '主食与干粮', name: '全麦吐司（低糖低油）', qty: '1 袋（6–8 片）', note: '全麦粉尽量排第一位' },
-  { id: 'hq_soymilk', zone: 'hengqin', cat: '干菜与补给', name: '无糖豆浆粉', qty: '1 袋', note: '比拎液体省重量，早餐冲泡快' },
-  { id: 'hq_woodear', zone: 'hengqin', cat: '干菜与补给', name: '干黑木耳', qty: '1 小袋', note: '耐放不坏，泡发即可凉拌或炒肉' },
-  { id: 'hq_wakame', zone: 'hengqin', cat: '干菜与补给', name: '干裙带菜', qty: '1 小袋', note: '丢进豆腐汤里 3 分钟搞定' },
-  { id: 'hq_nuts', zone: 'hengqin', cat: '干菜与补给', name: '原味每日坚果 / 杏仁', qty: '1 袋（约 100g）', note: '选原味无盐无糖，别买油炸款' },
-  { id: 'hq_starch', zone: 'hengqin', cat: '干菜与补给', name: '玉米淀粉', qty: '1 小袋', note: '腌瘦肉必备，少油炒也不柴' },
-  { id: 'hq_whey', zone: 'hengqin', cat: '干菜与补给', name: '乳清蛋白粉（可选）', qty: '1 罐', note: '懒得做肉时 1 勺补 24g 蛋白；注意乳制品单次过关限重约 1kg' },
-  { id: 'hq_soy', zone: 'hengqin', cat: '低卡调味（无海鲜）', name: '减盐生抽 + 料酒', qty: '各 1 瓶', note: '买一次够用 1–2 个月' },
-  { id: 'hq_vegoyster', zone: 'hengqin', cat: '低卡调味（无海鲜）', name: '香菇素蚝油', qty: '1 瓶', note: '避开普通含贝类蚝油，虾过敏更安心' },
-  { id: 'hq_pepper', zone: 'hengqin', cat: '低卡调味（无海鲜）', name: '黑胡椒海盐 + 蒜粉/辣椒粉', qty: '各 1 瓶', note: '煎肉提香不加热量' },
-  { id: 'hq_vinegar', zone: 'hengqin', cat: '低卡调味（无海鲜）', name: '0 脂油醋汁', qty: '1 瓶', note: '拌生菜、黄瓜、木耳神器' },
-  { id: 'hq_oil', zone: 'hengqin', cat: '低卡调味（无海鲜）', name: '喷雾橄榄油（或橄榄油+喷油壶）', qty: '1 瓶', note: '控油最直观的工具' },
-  { id: 'hq_corn', zone: 'hengqin', cat: '根茎可选（注意总重≤5kg）', name: '甜玉米 / 真空玉米棒', qty: '2 根', note: '横琴顺手带或澳门买都行' },
-  { id: 'hq_sweetpot', zone: 'hengqin', cat: '根茎可选（注意总重≤5kg）', name: '红薯', qty: '2 个（约 300–400g）', note: '耐放不坏，蒸烤皆可' },
+export const SHOPPING_CATEGORIES = [
+  '高蛋白肉蛋奶',
+  '新鲜蔬菜与葱姜蒜',
+  '主食与水果',
+  '干货、坚果与补给',
+  '低卡调味（无海鲜）',
+];
 
-  // 澳门本地超市（来来 / 新苗 / 百佳 / 泰丰 · 生鲜肉蛋奶菜）
-  { id: 'mo_eggs', zone: 'macau', cat: '高蛋白肉蛋奶', name: '新鲜鸡蛋', qty: '20 个（2 盒）', note: '鲜蛋禁从内地携带，必须在澳门买' },
-  { id: 'mo_chicken_b', zone: 'macau', cat: '高蛋白肉蛋奶', name: '鸡胸肉', qty: '600g', note: '够 3 顿，买回切片腌好分袋' },
-  { id: 'mo_chicken_t', zone: 'macau', cat: '高蛋白肉蛋奶', name: '鸡腿肉 / 去骨鸡腿扒', qty: '400g', note: '回家去皮，够 2 顿，比鸡胸嫩很多' },
-  { id: 'mo_pork', zone: 'macau', cat: '高蛋白肉蛋奶', name: '猪里脊 / 猪柳（纯瘦）', qty: '550g', note: '替代虾仁的高蛋白低脂主力，够 3 顿' },
-  { id: 'mo_beef', zone: 'macau', cat: '高蛋白肉蛋奶', name: '瘦牛肉（牛霖/牛腱/瘦牛排）', qty: '600g', note: '避开肥牛卷，够 3 顿' },
-  { id: 'mo_fish', zone: 'macau', cat: '高蛋白肉蛋奶', name: '冷冻巴沙鱼柳 / 龙利鱼柳', qty: '600g', note: '无刺好煎；若所有水产都不吃则换猪里脊/鸡腿肉' },
-  { id: 'mo_tofu', zone: 'macau', cat: '高蛋白肉蛋奶', name: '北豆腐 / 嫩豆腐', qty: '2–3 盒（600–750g）', note: '煮汤补植物蛋白和钙' },
-  { id: 'mo_milk', zone: 'macau', cat: '高蛋白肉蛋奶', name: '脱脂或低脂纯牛奶', qty: '1 L（1 大盒）', note: '刚好喝 3–4 天不浪费' },
-  { id: 'mo_yogurt', zone: 'macau', cat: '高蛋白肉蛋奶', name: '无糖酸奶（优先希腊风味）', qty: '1 大桶（700g–1kg）', note: '看配料表无白砂糖，高蛋白更抗饿' },
-  { id: 'mo_lettuce', zone: 'macau', cat: '绿叶菜（第 1–3 天先吃：周三至周五）', name: '生菜', qty: '2 颗', note: '先吃绿叶菜，避免放烂' },
-  { id: 'mo_spinach', zone: 'macau', cat: '绿叶菜（第 1–3 天先吃：周三至周五）', name: '菠菜 + 菜心', qty: '各 1 把', note: '第 1 天（周三）煮汤、第 2 天（周四）蒜炒' },
-  { id: 'mo_broccoli', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '西兰花', qty: '2 颗', note: '冰箱放一周不坏，饱腹感强' },
-  { id: 'mo_tomato', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '番茄', qty: '5 个', note: '做酸汤鱼、滑肉汤、凉拌' },
-  { id: 'mo_cucumber', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '黄瓜', qty: '3 根', note: '早餐搭配、凉拌、快炒' },
-  { id: 'mo_pepper', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '彩椒 / 青椒', qty: '3 个', note: '炒牛肉、炒鸡胸提色提味' },
-  { id: 'mo_carrot', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '胡萝卜', qty: '2 根', note: '耐放百搭' },
-  { id: 'mo_mushroom', zone: 'macau', cat: '耐放蔬菜（第 3–7 天吃：周五至下周二）', name: '金针菇 + 杏鲍菇', qty: '金针菇 2 包 + 杏鲍菇 2 根', note: '增加咀嚼感与鲜味' },
-  { id: 'mo_aromatics', zone: 'macau', cat: '葱姜蒜与水果', name: '大蒜 + 生姜 + 小葱', qty: '蒜 1–2 头、姜 1 块、葱 1 把', note: '完整厨房提香灵魂' },
-  { id: 'mo_fruits', zone: 'macau', cat: '葱姜蒜与水果', name: '苹果 + 圣女果', qty: '苹果 4 个 + 圣女果 1 盒', note: '低 GI 水果，加餐抗饿' },
+export const SHOPPING_ITEMS = [
+  // 高蛋白肉蛋奶
+  { id: 'mo_eggs', cat: '高蛋白肉蛋奶', name: '新鲜鸡蛋', qty: '20 个（2 盒）', note: '吃 15 个 + 留余量用蛋清腌肉' },
+  { id: 'mo_chicken_b', cat: '高蛋白肉蛋奶', name: '鸡胸肉', qty: '600g', note: '够 3 顿，买回切片腌好分袋' },
+  { id: 'mo_chicken_t', cat: '高蛋白肉蛋奶', name: '鸡腿肉 / 去骨鸡腿扒', qty: '400g', note: '回家去皮，够 2 顿，比鸡胸嫩很多' },
+  { id: 'mo_pork', cat: '高蛋白肉蛋奶', name: '猪里脊 / 猪柳（纯瘦）', qty: '550g', note: '替代虾仁的高蛋白低脂主力，够 3 顿' },
+  { id: 'mo_beef', cat: '高蛋白肉蛋奶', name: '瘦牛肉（牛霖/牛腱/瘦牛排）', qty: '600g', note: '避开肥牛卷，够 3 顿' },
+  { id: 'mo_fish', cat: '高蛋白肉蛋奶', name: '冷冻巴沙鱼柳 / 龙利鱼柳', qty: '600g', note: '无刺好煎；若所有水产都不吃则换猪里脊/鸡腿肉' },
+  { id: 'mo_tofu', cat: '高蛋白肉蛋奶', name: '北豆腐 / 嫩豆腐', qty: '2–3 盒（600–750g）', note: '煮汤补植物蛋白和钙' },
+  { id: 'mo_milk', cat: '高蛋白肉蛋奶', name: '脱脂或低脂纯牛奶', qty: '1 L（1 大盒）', note: '刚好喝 3–4 天不浪费' },
+  { id: 'mo_yogurt', cat: '高蛋白肉蛋奶', name: '无糖酸奶（优先希腊风味）', qty: '1 大桶（700g–1kg）', note: '看配料表无白砂糖，高蛋白更抗饿' },
+
+  // 新鲜蔬菜与葱姜蒜
+  { id: 'mo_lettuce', cat: '新鲜蔬菜与葱姜蒜', name: '生菜', qty: '2 颗', note: '绿叶菜，第 1–3 天先吃避免放烂' },
+  { id: 'mo_spinach', cat: '新鲜蔬菜与葱姜蒜', name: '菠菜 + 菜心', qty: '各 1 把', note: '第 1 天（周三）煮汤、第 2 天（周四）蒜炒' },
+  { id: 'mo_broccoli', cat: '新鲜蔬菜与葱姜蒜', name: '西兰花', qty: '2 颗', note: '耐放，第 3–7 天吃，饱腹感强' },
+  { id: 'mo_tomato', cat: '新鲜蔬菜与葱姜蒜', name: '番茄', qty: '5 个', note: '做酸汤鱼、滑肉汤、凉拌' },
+  { id: 'mo_cucumber', cat: '新鲜蔬菜与葱姜蒜', name: '黄瓜', qty: '3 根', note: '早餐搭配、凉拌、快炒' },
+  { id: 'mo_pepper', cat: '新鲜蔬菜与葱姜蒜', name: '彩椒 / 青椒', qty: '3 个', note: '炒牛肉、炒鸡胸提色提味' },
+  { id: 'mo_carrot', cat: '新鲜蔬菜与葱姜蒜', name: '胡萝卜', qty: '2 根', note: '耐放百搭' },
+  { id: 'mo_mushroom', cat: '新鲜蔬菜与葱姜蒜', name: '金针菇 + 杏鲍菇', qty: '金针菇 2 包 + 杏鲍菇 2 根', note: '增加咀嚼感与鲜味' },
+  { id: 'mo_aromatics', cat: '新鲜蔬菜与葱姜蒜', name: '大蒜 + 生姜 + 小葱', qty: '蒜 1–2 头、姜 1 块、葱 1 把', note: '完整厨房提香灵魂' },
+
+  // 主食与水果
+  { id: 'hq_oats', cat: '主食与水果', name: '纯燕麦片（快熟原味）', qty: '1 袋（500g–1kg）', note: '配料表只有燕麦，不买水果脆片，够吃 2–4 周' },
+  { id: 'hq_rice', cat: '主食与水果', name: '杂粮米 / 三色糙米', qty: '1 袋（1kg）', note: '与白米 1:1 混煮，够吃 2 周' },
+  { id: 'hq_soba', cat: '主食与水果', name: '干荞麦面（非油炸）', qty: '1 袋（400–500g）', note: '选荞麦粉排在配料表前两位的' },
+  { id: 'hq_toast', cat: '主食与水果', name: '全麦吐司（低糖低油）', qty: '1 袋（6–8 片）', note: '全麦粉尽量排第一位' },
+  { id: 'hq_corn', cat: '主食与水果', name: '甜玉米 / 真空玉米棒', qty: '2 根', note: '第 1 / 5 天晚餐主食' },
+  { id: 'hq_sweetpot', cat: '主食与水果', name: '红薯', qty: '2 个（约 300–400g）', note: '耐放不坏，蒸烤皆可' },
+  { id: 'mo_fruits', cat: '主食与水果', name: '苹果 + 圣女果', qty: '苹果 4 个 + 圣女果 1 盒', note: '低 GI 水果，加餐抗饿' },
+
+  // 干货、坚果与补给
+  { id: 'hq_soymilk', cat: '干货、坚果与补给', name: '无糖豆浆粉', qty: '1 袋', note: '早餐冲泡快，耐放省事' },
+  { id: 'hq_woodear', cat: '干货、坚果与补给', name: '干黑木耳', qty: '1 小袋', note: '耐放不坏，泡发即可凉拌或炒肉' },
+  { id: 'hq_wakame', cat: '干货、坚果与补给', name: '干裙带菜', qty: '1 小袋', note: '丢进豆腐汤里 3 分钟搞定' },
+  { id: 'hq_nuts', cat: '干货、坚果与补给', name: '原味每日坚果 / 杏仁', qty: '1 袋（约 100g）', note: '选原味无盐无糖，别买油炸款' },
+  { id: 'hq_starch', cat: '干货、坚果与补给', name: '玉米淀粉', qty: '1 小袋', note: '腌瘦肉必备，少油炒也不柴' },
+  { id: 'hq_whey', cat: '干货、坚果与补给', name: '乳清蛋白粉（可选）', qty: '1 罐', note: '懒得做肉时 1 勺直接补 24g 蛋白' },
+
+  // 低卡调味（无海鲜）
+  { id: 'hq_soy', cat: '低卡调味（无海鲜）', name: '减盐生抽 + 料酒', qty: '各 1 瓶', note: '买一次够用 1–2 个月' },
+  { id: 'hq_vegoyster', cat: '低卡调味（无海鲜）', name: '香菇素蚝油', qty: '1 瓶', note: '避开普通含贝类蚝油，虾过敏更安心' },
+  { id: 'hq_pepper', cat: '低卡调味（无海鲜）', name: '黑胡椒海盐 + 蒜粉/辣椒粉', qty: '各 1 瓶', note: '煎肉提香不加热量' },
+  { id: 'hq_vinegar', cat: '低卡调味（无海鲜）', name: '0 脂油醋汁', qty: '1 瓶', note: '拌生菜、黄瓜、木耳神器' },
+  { id: 'hq_oil', cat: '低卡调味（无海鲜）', name: '喷雾橄榄油（或橄榄油+喷油壶）', qty: '1 瓶', note: '控油最直观的工具' },
 ];
 
 export const KITCHEN_RULES = [
@@ -299,8 +313,8 @@ export const KITCHEN_RULES = [
     body: '肉买回来按 180g/份切好腌好分袋：第 1–3 天（周三至周五）吃的放冷藏，第 4–7 天吃的放冷冻（提前一晚移冷藏解冻）。杂粮饭一次煮 3 顿量分盒，15 分钟开饭。',
   },
   {
-    title: '横琴过关红线备忘',
-    body: '普通旅客严禁无证携带生肉、熟肉（含真空即食鸡胸）、鲜鸡蛋、鲜叶菜入澳；自用干货/奶制品等单日总重勿超 5kg。肉蛋奶菜直接在澳门本地超市买最省心。',
+    title: '忙或偷懒时的应急替换',
+    body: '考前赶时间或不想开火时，优先选去皮白切鸡/烧腊瘦肉、少油瘦牛肉汤粉、便利店关东煮（鸡蛋+萝卜+魔芋），或 1 勺蛋白粉 + 全麦吐司 + 圣女果顶一顿，别破罐子破摔。',
   },
 ];
 

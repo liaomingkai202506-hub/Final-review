@@ -163,13 +163,13 @@ export function renderToday(container, { data, store, date, pomo }) {
       <article class="card today-shop-card">
         <div class="session-top">
           <div class="session-meta">
-            <span class="zone-pill hengqin">横琴 &amp; 澳门采购日</span>
+            <span class="zone-pill hengqin">横琴采购备菜日</span>
             <span class="time-pill num">已购 ${doneShopCount}/${allShopCount} 项</span>
           </div>
           <a class="btn primary sm" href="#/diet/shop">${icon('cart', { size: 14 })} 打开采购清单</a>
         </div>
-        <h3 class="session-title" style="margin:6px 0 4px">去横琴买干货调料 + 澳门超市补生鲜肉蛋奶菜</h3>
-        <p class="session-tip">明天（${shortDate(DIET_START_DATE)} 周三）食谱正式开跑第 1 天。提醒：生熟肉、鲜蛋、鲜叶菜勿从横琴带过关，回澳门超市买更稳妥；晚上把前 3 天的肉切块腌好分袋。</p>
+        <h3 class="session-title" style="margin:6px 0 4px">按清单采买本周食材，晚上分袋备好前 3 天的肉</h3>
+        <p class="session-tip">明天（${shortDate(DIET_START_DATE)} 周三）食谱正式开跑第 1 天。买完肉回来直接按 180g/份切块腌好分袋，明天 15 分钟就能开饭。</p>
         <div class="mini-prog">
           <div class="mini-prog-bar"><div style="width:${shopPct}%;background:var(--good)"></div></div>
           <span class="num">${shopPct}%</span>

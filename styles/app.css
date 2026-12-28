@@ -1968,12 +1968,12 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
 
   .shop-add-form {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr auto;
     gap: 7px;
   }
   .shop-add-form input[name="name"] { grid-column: 1 / -1; min-width: 0; }
   .shop-add-form .shop-qty-input { max-width: none; min-width: 0 !important; }
-  .shop-add-form button[type="submit"] { grid-column: 1 / -1; min-height: 40px; }
+  .shop-add-form button[type="submit"] { min-height: 40px; padding: 0 16px; }
 
   /* 「每日食谱」手机端：4 个子标签一屏全显无滚动条 */
   .hide-mob { display: none; }

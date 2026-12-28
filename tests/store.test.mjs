@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore, STORAGE_KEY } from '../src/store.js';
 import {
-  WEEK_MEALS, SHOPPING_ITEMS, MEAL_SLOTS, dayTotals,
+  WEEK_MEALS, SHOPPING_CATEGORIES, SHOPPING_ITEMS, MEAL_SLOTS, dayTotals,
   dietPlanForDate, currentCycleStartDate, DIET_START_DATE, SHOPPING_PREP_DATE,
 } from '../src/diet-data.js';
 import { isoWeekday } from '../src/dates.js';
@@ -131,8 +131,8 @@ test('diet-data covers 7 days, is shrimp-free, and maps weekdays accurately', ()
     assert.ok(tot.kcal >= 1650 && tot.kcal <= 1950, `weekday ${wd} kcal out of range: ${tot.kcal}`);
     assert.ok(tot.protein >= 118 && tot.protein <= 155, `weekday ${wd} protein out of range: ${tot.protein}`);
   }
-  assert.ok(SHOPPING_ITEMS.some((x) => x.zone === 'hengqin'));
-  assert.ok(SHOPPING_ITEMS.some((x) => x.zone === 'macau'));
+  assert.equal(SHOPPING_CATEGORIES.length, 5);
+  assert.ok(SHOPPING_ITEMS.every((x) => SHOPPING_CATEGORIES.includes(x.cat)));
   assert.equal(SHOPPING_ITEMS.some((x) => x.name.includes('虾')), false, 'shrimp item in shopping list');
 
   // 12/29 采购日，12/30 正式开跑第 1 天，每 7 天一轮

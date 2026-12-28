@@ -159,7 +159,7 @@ export function renderCalendar(container, { data, store, param }) {
           <a class="cal-life-row" href="#/diet/shop">
             <span class="cal-life-ico">${icon('cart', { size: 14 })}</span>
             <div class="cal-life-main">
-              <strong>${selDiet.isShopDay ? '横琴 & 澳门超市采购日' : `食谱 ${shortDate(DIET_START_DATE)} 正式开跑`}</strong>
+              <strong>${selDiet.isShopDay ? '采购备菜日（横琴）' : `食谱 ${shortDate(DIET_START_DATE)} 正式开跑`}</strong>
               <span class="muted small num">${selDiet.isShopDay ? `采购清单已购 ${doneShop}/${totalShop} 项 · 明日开吃` : `${shortDate(SHOPPING_PREP_DATE)} 去横琴采购 · 已勾 ${doneShop}/${totalShop}`}</span>
             </div>
             <span class="muted small">→</span>

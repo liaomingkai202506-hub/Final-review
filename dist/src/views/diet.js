@@ -4,14 +4,14 @@ import {
 } from '../dates.js';
 import {
   DIET_PROFILE, DIET_START_DATE, SHOPPING_PREP_DATE, MEAL_SLOTS,
-  WEEK_MEALS, SHOPPING_ITEMS, KITCHEN_RULES, dayTotals,
+  WEEK_MEALS, SHOPPING_CATEGORIES, SHOPPING_ITEMS, KITCHEN_RULES, dayTotals,
   dietPlanForDate, currentCycleStartDate,
 } from '../diet-data.js';
 import { esc, progressRing, sparkle, toast } from '../ui.js';
 import { icon } from '../icons.js';
 
 let activeDate = null;
-let shopZoneFilter = 'all'; // 'all' | 'hengqin' | 'macau'
+let shopCatFilter = 'all'; // 'all' | category name
 let shopOnlyUnchecked = false;
 let editingNoteKey = null;
 
@@ -119,11 +119,11 @@ function renderTodayDiet(store, day, today) {
             <span class="pill-soft">${info.isShopDay ? '采购备菜日 · 12/29 周二' : `距开跑还有 ${info.daysUntilStart} 天`}</span>
             <span class="muted small num">开跑日：${shortDate(DIET_START_DATE)} 周三</span>
           </div>
-          <h2>${info.isShopDay ? '今天去横琴 & 澳门采购，明天正式开吃' : '明天（12/29）去横琴采购，后天（12/30）食谱开跑'}</h2>
+          <h2>${info.isShopDay ? '今天采购备菜，明天 12/30 正式开吃' : '明天（12/29）去采购，后天（12/30）食谱开跑'}</h2>
           <p class="muted small" style="margin:0;line-height:1.6">
             ${info.isShopDay
-              ? '横琴超市买干货、主食和低卡调味；回澳门本地超市买肉、蛋、奶和新鲜蔬菜。晚上顺手把前 3 天的鸡胸/瘦牛肉/猪里脊切块腌好分袋，明天 15 分钟就能开饭。'
-              : '现在可以先点进采购清单，把家里已经有的调料或主食提前划掉，明天去横琴逛超市按清单逐项勾选就行。饮水打卡今天就可以先开始！'}
+              ? '按清单一次买齐本周食材，晚上顺手把前 3 天的鸡胸、瘦牛肉和猪里脊切块腌好分袋，明天 15 分钟就能开饭。'
+              : '现在可以先点进采购清单，把家里已经有的调料或主食提前划掉，明天逛超市按清单逐项勾选就行。饮水打卡今天就可以先开始！'}
           </p>
           <div class="mini-prog">
             <div class="mini-prog-bar"><div style="width:${shopPct}%;background:var(--good)"></div></div>
@@ -333,89 +333,65 @@ function renderShoppingList(store, itemsAll) {
   const doneCount = itemsAll.filter((it) => store.isShopChecked(it.id)).length;
   const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
 
-  const zones = [
-    {
-      id: 'hengqin',
-      title: '横琴超市采购',
-      sub: '干货 / 主食 / 低卡调味（耐放、过关安全、选择多）',
-      badge: '横琴',
-    },
-    {
-      id: 'macau',
-      title: '澳门本地超市采购',
-      sub: '来来 / 新苗 / 百佳 / 泰丰 · 生鲜肉蛋奶菜（避免过关查扣风险）',
-      badge: '澳门',
-    },
+  const customItems = itemsAll.filter((it) => it.isCustom);
+  const allCats = [
+    ...SHOPPING_CATEGORIES,
+    ...(customItems.length ? ['自定义补货'] : []),
   ];
 
-  const renderZone = (z) => {
-    if (shopZoneFilter !== 'all' && shopZoneFilter !== z.id) return '';
-    let list = itemsAll.filter((it) => it.zone === z.id);
-    const zTotal = list.length;
-    const zDone = list.filter((it) => store.isShopChecked(it.id)).length;
+  const shortCatLabel = {
+    '高蛋白肉蛋奶': '肉蛋奶',
+    '新鲜蔬菜与葱姜蒜': '蔬菜',
+    '主食与水果': '主食水果',
+    '干货、坚果与补给': '干货补给',
+    '低卡调味（无海鲜）': '调味',
+    '自定义补货': '自定义',
+  };
+
+  const renderCatCard = (cat) => {
+    if (shopCatFilter !== 'all' && shopCatFilter !== cat) return '';
+    let list = itemsAll.filter((it) => (it.isCustom ? '自定义补货' : it.cat) === cat);
+    const cTotal = list.length;
+    const cDone = list.filter((it) => store.isShopChecked(it.id)).length;
     if (shopOnlyUnchecked) list = list.filter((it) => !store.isShopChecked(it.id));
 
-    // 按类别分组
-    const groups = new Map();
-    for (const it of list) {
-      if (!groups.has(it.cat)) groups.set(it.cat, []);
-      groups.get(it.cat).push(it);
-    }
-
-    const groupsHtml = groups.size
-      ? [...groups.entries()].map(([cat, arr]) => `
-        <div class="shop-cat">
-          <div class="shop-cat-title">${esc(cat)}</div>
-          <div class="shop-items">
-            ${arr.map((it) => {
-              const checked = store.isShopChecked(it.id);
-              return `
-                <div class="shop-row ${checked ? 'checked' : ''}">
-                  <button class="todo-check shop-check" data-shop-toggle="${it.id}" aria-label="勾选 ${esc(it.name)}">${checked ? '✓' : ''}</button>
-                  <div class="shop-main" data-shop-toggle="${it.id}">
-                    <div class="shop-line">
-                      <span class="shop-name">${esc(it.name)}</span>
-                      ${it.qty ? `<span class="shop-qty num">${esc(it.qty)}</span>` : ''}
-                    </div>
-                    ${it.note ? `<div class="shop-note">${esc(it.note)}</div>` : ''}
+    const bodyHtml = list.length
+      ? `<div class="shop-items">
+          ${list.map((it) => {
+            const checked = store.isShopChecked(it.id);
+            return `
+              <div class="shop-row ${checked ? 'checked' : ''}">
+                <button class="todo-check shop-check" data-shop-toggle="${it.id}" aria-label="勾选 ${esc(it.name)}">${checked ? '✓' : ''}</button>
+                <div class="shop-main" data-shop-toggle="${it.id}">
+                  <div class="shop-line">
+                    <span class="shop-name">${esc(it.name)}</span>
+                    ${it.qty ? `<span class="shop-qty num">${esc(it.qty)}</span>` : ''}
                   </div>
-                  ${it.isCustom ? `<button class="icon-btn del" data-shop-del="${it.id}" aria-label="删除">${icon('x', { size: 14 })}</button>` : ''}
-                </div>`;
-            }).join('')}
-          </div>
-        </div>`).join('')
-      : `<div class="todo-empty">${zDone === zTotal ? '这一区已全部买齐！' : '当前筛选下没有待买项'}</div>`;
+                  ${it.note ? `<div class="shop-note">${esc(it.note)}</div>` : ''}
+                </div>
+                ${it.isCustom ? `<button class="icon-btn del" data-shop-del="${it.id}" aria-label="删除">${icon('x', { size: 14 })}</button>` : ''}
+              </div>`;
+          }).join('')}
+        </div>`
+      : `<div class="todo-empty">${cDone === cTotal ? '这一类已全部买齐！' : '当前筛选下没有待买项'}</div>`;
 
     return `
       <div class="card shop-zone-card">
         <div class="shop-zone-head">
-          <div>
-            <div class="shop-zone-title">
-              <span class="zone-pill ${z.id}">${z.badge}</span>
-              <h2>${z.title}</h2>
-            </div>
-            <div class="muted small">${z.sub}</div>
-          </div>
-          <span class="pill-soft num">${zDone} / ${zTotal}</span>
+          <h2>${esc(cat)}</h2>
+          <span class="pill-soft num">${cDone} / ${cTotal}</span>
         </div>
-        ${groupsHtml}
+        ${bodyHtml}
       </div>`;
   };
 
   return `
-    <div class="customs-alert">
-      ${icon('alert', { size: 17 })}
-      <div>
-        <strong>横琴过关提醒：</strong>普通旅客<strong>严禁无证携带生肉、熟肉（含真空即食鸡胸）、新鲜带壳鸡蛋、鲜叶菜</strong>入境澳门，单日自用食品总重勿超 5kg。下方已帮你自动分好「横琴买」和「澳门本地买」。
-      </div>
-    </div>
-
     <div class="card shop-toolbar">
       <div class="shop-toolbar-top">
         <div class="date-nav-group">
-          <button class="chip ${shopZoneFilter === 'all' ? 'active' : ''}" data-shop-zone="all">全部 (${totalCount})</button>
-          <button class="chip ${shopZoneFilter === 'hengqin' ? 'active' : ''}" data-shop-zone="hengqin">横琴超市</button>
-          <button class="chip ${shopZoneFilter === 'macau' ? 'active' : ''}" data-shop-zone="macau">澳门超市</button>
+          <button class="chip ${shopCatFilter === 'all' ? 'active' : ''}" data-shop-cat="all">全部 (${totalCount})</button>
+          ${allCats.map((cat) => `
+            <button class="chip ${shopCatFilter === cat ? 'active' : ''}" data-shop-cat="${esc(cat)}">${esc(shortCatLabel[cat] || cat)}</button>`).join('')}
           <button class="chip ${shopOnlyUnchecked ? 'active' : ''}" id="btn-shop-unchecked">仅看未买</button>
         </div>
         <div class="date-nav-group">
@@ -429,18 +405,14 @@ function renderShoppingList(store, itemsAll) {
       </div>
 
       <form class="todo-form shop-add-form" id="shop-add-form">
-        <input type="text" name="name" placeholder="临时补货（如：黑咖啡、香蕉、洗洁精）…" autocomplete="off" required />
+        <input type="text" name="name" placeholder="临时补货（如：黑咖啡、香蕉、保鲜袋）…" autocomplete="off" required />
         <input type="text" name="qty" placeholder="份量（如 1 盒）" class="shop-qty-input" autocomplete="off" />
-        <select name="zone" aria-label="采购区域">
-          <option value="macau">澳门超市</option>
-          <option value="hengqin">横琴超市</option>
-        </select>
         <button type="submit" class="btn primary sm">加入清单</button>
       </form>
     </div>
 
     <div class="shop-zones-grid">
-      ${zones.map(renderZone).join('')}
+      ${allCats.map(renderCatCard).join('')}
     </div>
   `;
 }
@@ -560,9 +532,9 @@ function bindDietEvents(container, { store, tab, today }) {
   });
 
   // 采购清单事件
-  container.querySelectorAll('[data-shop-zone]').forEach((btn) => {
+  container.querySelectorAll('[data-shop-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      shopZoneFilter = btn.dataset.shopZone;
+      shopCatFilter = btn.dataset.shopCat;
       rerender();
     });
   });
@@ -590,7 +562,7 @@ function bindDietEvents(container, { store, tab, today }) {
   container.querySelector('#shop-add-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    if (store.addShopItem({ name: fd.get('name'), qty: fd.get('qty'), zone: fd.get('zone') })) {
+    if (store.addShopItem({ name: fd.get('name'), qty: fd.get('qty') })) {
       toast('已加入采购清单');
       rerender();
     }
@@ -606,16 +578,16 @@ function bindDietEvents(container, { store, tab, today }) {
   container.querySelector('#btn-copy-shop')?.addEventListener('click', async () => {
     const items = allShoppingItems(store).filter((it) => !store.isShopChecked(it.id));
     if (!items.length) { toast('所有清单项都已买齐啦'); return; }
-    const hq = items.filter((x) => x.zone === 'hengqin');
-    const mo = items.filter((x) => x.zone === 'macau');
-    const lines = [`【本周采购清单 · ${today}】`];
-    if (hq.length) {
-      lines.push('', '▶ 横琴超市（干货/主食/调料）：');
-      hq.forEach((x) => lines.push(`- ${x.name}${x.qty ? ' × ' + x.qty : ''}`));
+    const groups = new Map();
+    for (const it of items) {
+      const cat = it.isCustom ? '自定义补货' : it.cat;
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(it);
     }
-    if (mo.length) {
-      lines.push('', '▶ 澳门超市（生鲜肉蛋奶菜）：');
-      mo.forEach((x) => lines.push(`- ${x.name}${x.qty ? ' × ' + x.qty : ''}`));
+    const lines = [`【本周采购清单 · ${today}】`];
+    for (const [cat, arr] of groups.entries()) {
+      lines.push('', `▶ ${cat}：`);
+      arr.forEach((x) => lines.push(`- ${x.name}${x.qty ? ' × ' + x.qty : ''}`));
     }
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
