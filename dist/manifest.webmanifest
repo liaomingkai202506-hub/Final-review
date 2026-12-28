@@ -1,7 +1,7 @@
 {
-  "name": "手账复习 · 期末冲刺与日常计划",
-  "short_name": "期末复习",
-  "description": "6 门期末学科讲义阅读、勾选清单、FSRS 翻卡与速测刷题、考前急救与日常计划，支持 iPad 离线使用。",
+  "name": "手账计划 · 期末复习、饮食与健身",
+  "short_name": "手账计划",
+  "description": "期末 6 科讲义与刷题、每日高蛋白食谱与横琴/澳门采购清单、运动健身预留模块与体测记录，支持 iPad 离线使用。",
   "start_url": "./#/today",
   "scope": "./",
   "display": "standalone",

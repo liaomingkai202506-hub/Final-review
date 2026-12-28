@@ -27,6 +27,20 @@ export function defaultState() {
     cleared: {},    // subjectId -> ISO timestamp（通关印章）
     activity: {},   // 'YYYY-MM-DD' -> score（热力图）
     tasks: [],      // { id, date, title, time, tag, priority, done }
+    diet: {
+      meals: {},     // 'YYYY-MM-DD' -> { breakfast?: true, lunch?: true, snack?: true, dinner?: true }
+      water: {},     // 'YYYY-MM-DD' -> cup count (250ml/cup)
+      mealNotes: {}, // 'YYYY-MM-DD:mealId' -> string
+    },
+    shopping: {
+      checked: {},   // itemId -> true
+      custom: [],    // { id, zone, cat, name, qty, note }
+    },
+    fitness: {
+      slots: {},     // weekday '1'..'7' -> { title, type, duration, note }
+      logs: {},      // 'YYYY-MM-DD' -> { done, title, minutes, note }
+      bodyLogs: [],  // { id, date, weight, waist, note }
+    },
     pomodoro: {
       totalMinutes: 0,
       byDate: {},
@@ -61,6 +75,24 @@ function mergeSafe(raw) {
     tasks: Array.isArray(raw.tasks)
       ? raw.tasks.filter((t) => t && t.id && t.title).map((t) => ({ priority: 'med', ...t }))
       : [],
+    diet: {
+      meals: raw.diet?.meals && typeof raw.diet.meals === 'object' ? { ...raw.diet.meals } : {},
+      water: raw.diet?.water && typeof raw.diet.water === 'object' ? { ...raw.diet.water } : {},
+      mealNotes: raw.diet?.mealNotes && typeof raw.diet.mealNotes === 'object' ? { ...raw.diet.mealNotes } : {},
+    },
+    shopping: {
+      checked: raw.shopping?.checked && typeof raw.shopping.checked === 'object' ? { ...raw.shopping.checked } : {},
+      custom: Array.isArray(raw.shopping?.custom)
+        ? raw.shopping.custom.filter((x) => x && x.id && x.name)
+        : [],
+    },
+    fitness: {
+      slots: raw.fitness?.slots && typeof raw.fitness.slots === 'object' ? { ...raw.fitness.slots } : {},
+      logs: raw.fitness?.logs && typeof raw.fitness.logs === 'object' ? { ...raw.fitness.logs } : {},
+      bodyLogs: Array.isArray(raw.fitness?.bodyLogs)
+        ? raw.fitness.bodyLogs.filter((b) => b && b.id && b.date)
+        : [],
+    },
     pomodoro: {
       totalMinutes: Number(raw.pomodoro?.totalMinutes) || 0,
       byDate: raw.pomodoro?.byDate && typeof raw.pomodoro.byDate === 'object' ? { ...raw.pomodoro.byDate } : {},
@@ -237,6 +269,146 @@ export function createStore(storage = globalThis.localStorage) {
       });
       if (moved) persist();
       return moved;
+    },
+
+    // 每日饮食打卡与饮水
+    toggleMeal(day, mealId) {
+      const cur = { ...(state.diet.meals[day] || {}) };
+      const next = !cur[mealId];
+      if (next) { cur[mealId] = true; bumpActivity(1, day); }
+      else delete cur[mealId];
+      if (Object.keys(cur).length) state.diet.meals[day] = cur;
+      else delete state.diet.meals[day];
+      persist();
+      return next;
+    },
+    isMealDone(day, mealId) {
+      return !!state.diet.meals[day]?.[mealId];
+    },
+    dayMealCount(day) {
+      return Object.keys(state.diet.meals[day] || {}).length;
+    },
+    getWater(day) {
+      return Number(state.diet.water[day]) || 0;
+    },
+    addWater(day, delta = 1) {
+      const prev = Number(state.diet.water[day]) || 0;
+      const next = Math.max(0, Math.min(16, prev + delta));
+      if (next > 0) state.diet.water[day] = next;
+      else delete state.diet.water[day];
+      if (next > prev && next === 9) bumpActivity(1, day);
+      persist();
+      return next;
+    },
+    saveMealNote(day, mealId, text) {
+      const key = `${day}:${mealId}`;
+      const clean = String(text || '').trim();
+      if (!clean) delete state.diet.mealNotes[key];
+      else state.diet.mealNotes[key] = clean;
+      persist();
+    },
+    getMealNote(day, mealId) {
+      return state.diet.mealNotes[`${day}:${mealId}`] || '';
+    },
+
+    // 超市采购清单
+    toggleShopItem(id) {
+      if (state.shopping.checked[id]) delete state.shopping.checked[id];
+      else state.shopping.checked[id] = true;
+      persist();
+      return !!state.shopping.checked[id];
+    },
+    isShopChecked(id) {
+      return !!state.shopping.checked[id];
+    },
+    resetShopChecked(itemIds = null) {
+      if (!itemIds) state.shopping.checked = {};
+      else for (const id of itemIds) delete state.shopping.checked[id];
+      persist();
+    },
+    addShopItem({ name, qty = '', zone = 'macau', cat = '自定义补货', note = '' }) {
+      const clean = String(name || '').trim();
+      if (!clean) return null;
+      const item = {
+        id: 'shop_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        zone: zone === 'hengqin' ? 'hengqin' : 'macau',
+        cat: String(cat || '自定义补货').trim(),
+        name: clean,
+        qty: String(qty || '').trim(),
+        note: String(note || '').trim(),
+      };
+      state.shopping.custom = [item, ...state.shopping.custom];
+      persist();
+      return item;
+    },
+    deleteShopItem(id) {
+      state.shopping.custom = state.shopping.custom.filter((x) => x.id !== id);
+      delete state.shopping.checked[id];
+      persist();
+    },
+
+    // 运动健身（预留槽位 + 打卡 + 体重腰围记录）
+    saveFitnessSlot(weekday, patch) {
+      const key = String(weekday);
+      state.fitness.slots[key] = {
+        title: String(patch.title || '').trim() || '自定义训练',
+        type: patch.type || 'active',
+        duration: String(patch.duration || '').trim(),
+        note: String(patch.note || '').trim(),
+      };
+      persist();
+    },
+    resetFitnessSlots() {
+      state.fitness.slots = {};
+      persist();
+    },
+    toggleWorkout(day, meta = {}) {
+      const cur = state.fitness.logs[day];
+      if (cur?.done) {
+        delete state.fitness.logs[day];
+        persist();
+        return false;
+      }
+      state.fitness.logs[day] = {
+        done: true,
+        title: String(meta.title || '运动打卡').trim(),
+        minutes: Number(meta.minutes) || 0,
+        note: String(meta.note || '').trim(),
+        loggedAt: new Date().toISOString(),
+      };
+      bumpActivity(2, day);
+      persist();
+      return true;
+    },
+    isWorkoutDone(day) {
+      return !!state.fitness.logs[day]?.done;
+    },
+    getWorkoutLog(day) {
+      return state.fitness.logs[day] || null;
+    },
+    addBodyLog({ date, weight, waist = '', note = '' }) {
+      const w = Number(weight);
+      const ws = waist === '' || waist === null || waist === undefined ? null : Number(waist);
+      if (!date || (!Number.isFinite(w) && !Number.isFinite(ws))) return null;
+      const entry = {
+        id: 'body_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        date: String(date),
+        weight: Number.isFinite(w) && w > 0 ? Math.round(w * 10) / 10 : null,
+        waist: Number.isFinite(ws) && ws > 0 ? Math.round(ws * 10) / 10 : null,
+        note: String(note || '').trim(),
+      };
+      // 同日更新或新增，按日期倒序
+      state.fitness.bodyLogs = [
+        entry,
+        ...state.fitness.bodyLogs.filter((b) => b.date !== entry.date),
+      ].sort((a, b) => b.date.localeCompare(a.date));
+      bumpActivity(1, date);
+      persist();
+      return entry;
+    },
+    deleteBodyLog(id) {
+      state.fitness.bodyLogs = state.fitness.bodyLogs.filter((b) => b.id !== id);
+      persist();
     },
 
     // 番茄钟专注记录

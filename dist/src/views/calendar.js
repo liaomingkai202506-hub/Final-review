@@ -1,11 +1,13 @@
 // 「日历」视图：克制清晰的月视图 + 考试标注 + 选中日日程管理。
 import {
   dateKey, parseDateKey, formatDateCN, shortDate, monthGrid,
-  sessionsOn, examStatus, formatDuration,
+  sessionsOn, examStatus, formatDuration, isoWeekday,
 } from '../dates.js';
 import { docUrl } from '../router.js';
 import { esc, subjectMap, subPill, sparkle, toast } from '../ui.js';
 import { icon } from '../icons.js';
+import { WEEK_MEALS, DIET_PROFILE } from '../diet-data.js';
+import { getFitnessSlot } from './fitness.js';
 
 let viewYear = null;
 let viewMonth = null;
@@ -50,6 +52,8 @@ export function renderCalendar(container, { data, store, param }) {
     const exams = items.filter((x) => x.kind === 'exam');
     const studies = items.filter((x) => x.kind === 'study');
     const tasks = store.tasksOn(cell.key);
+    const mealCnt = store.dayMealCount(cell.key);
+    const fitDone = store.isWorkoutDone(cell.key);
     const isSel = cell.key === selectedDate;
     const isTod = cell.key === today;
     const allStudiesDone = studies.length > 0 && studies.every((s) => store.isSessionDone(s.id));
@@ -71,7 +75,11 @@ export function renderCalendar(container, { data, store, param }) {
             return `<span class="cal-study-pill ${done ? 'done' : ''}" style="--sub:${sub.color}">${esc(sub.short || sub.name.slice(0, 2))}</span>`;
           }).join('')}
         </div>
-        ${tasks.length ? `<div class="cal-task-dots">${tasks.slice(0, 4).map((t) => `<i class="${t.done ? 'done' : ''}"></i>`).join('')}</div>` : ''}
+        ${tasks.length || mealCnt || fitDone ? `<div class="cal-task-dots">
+          ${tasks.slice(0, 3).map((t) => `<i class="${t.done ? 'done' : ''}"></i>`).join('')}
+          ${mealCnt ? `<i class="diet" title="食谱打卡 ${mealCnt}/4"></i>` : ''}
+          ${fitDone ? `<i class="fit" title="已运动打卡"></i>` : ''}
+        </div>` : ''}
       </button>`;
   }).join('');
 
@@ -79,6 +87,12 @@ export function renderCalendar(container, { data, store, param }) {
   const selExams = selItems.filter((x) => x.kind === 'exam');
   const selStudies = selItems.filter((x) => x.kind === 'study');
   const selTasks = store.tasksOn(selectedDate);
+  const selWd = isoWeekday(selectedDate);
+  const selDietPlan = WEEK_MEALS[selWd] || WEEK_MEALS[1];
+  const selMealCnt = store.dayMealCount(selectedDate);
+  const selWater = store.getWater(selectedDate);
+  const selFitSlot = getFitnessSlot(store, selWd);
+  const selFitDone = store.isWorkoutDone(selectedDate);
 
   const detailHtml = `
     <div class="cal-detail card">
@@ -122,6 +136,26 @@ export function renderCalendar(container, { data, store, param }) {
       }).join('')}
 
       ${!selExams.length && !selStudies.length ? `<div class="muted small" style="padding:6px 0">当日无排定考试或冲刺任务</div>` : ''}
+
+      <div class="cal-divider"></div>
+      <div class="cal-lifestyle-strip">
+        <a class="cal-life-row" href="#/diet?date=${selectedDate}">
+          <span class="cal-life-ico">${icon('utensils', { size: 14 })}</span>
+          <div class="cal-life-main">
+            <strong>食谱 · ${esc(selDietPlan.theme)}</strong>
+            <span class="muted small num">打卡 ${selMealCnt}/4 餐 · 饮水 ${selWater}/${DIET_PROFILE.waterCupsGoal} 杯</span>
+          </div>
+          <span class="muted small">→</span>
+        </a>
+        <a class="cal-life-row" href="#/fitness">
+          <span class="cal-life-ico">${icon('dumbbell', { size: 14 })}</span>
+          <div class="cal-life-main">
+            <strong>${esc(selFitSlot.title)}</strong>
+            <span class="muted small">${selFitDone ? '✓ 当日已运动打卡' : '运动预留位'}</span>
+          </div>
+          <span class="muted small">→</span>
+        </a>
+      </div>
 
       <div class="cal-divider"></div>
       <div class="sec-head">

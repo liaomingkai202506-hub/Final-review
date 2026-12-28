@@ -103,7 +103,7 @@ export function renderSettings(container, { data, store, applyTheme }) {
 
       <div class="card settings-card">
         <h2>跨设备同步与进度备份</h2>
-        <p class="muted small" style="margin:0">所有进度、错题本、笔记与日常待办保存在设备本地。换电脑或 iPad 同步时，复制/导入一份 JSON 即可。</p>
+        <p class="muted small" style="margin:0">所有复习进度、错题本、笔记、每日食谱打卡、采购清单、运动槽位与体测记录均保存在设备本地。换电脑或 iPad 同步时，复制/导入一份 JSON 即可。</p>
         <div class="btn-row">
           <button class="btn primary sm" id="btn-export-file">${icon('download', { size: 14 })} 导出备份 (.json)</button>
           <button class="btn ghost sm" id="btn-copy-json">${icon('copy', { size: 14 })} 复制备份文本</button>
@@ -124,7 +124,7 @@ export function renderSettings(container, { data, store, applyTheme }) {
         <ol class="ipad-steps">
           <li>在 iPad 的 <strong>Safari</strong> 打开本网址。</li>
           <li>点右上角 <strong>分享图标 →「添加到主屏幕」→「添加」</strong>。</li>
-          <li>打开一次后，全部 14 份讲义、6 份考前急救页与 352 张卡片都会离线缓存在本地，断网也能完整使用。</li>
+          <li>打开一次后，全部 ${data.docs.length} 份讲义、6 份考前急救页、352 张卡片与每日食谱采购清单都会离线缓存在本地，断网也能完整使用。</li>
         </ol>
       </div>
 
@@ -167,7 +167,7 @@ export function renderSettings(container, { data, store, applyTheme }) {
     const blob = new Blob([store.exportJSON()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `期末复习进度_${today}.json`;
+    a.download = `手账计划备份_${today}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('已下载进度备份文件');

@@ -7,6 +7,8 @@ import { renderSubjects } from './views/subjects.js';
 import { renderReader } from './views/reader.js';
 import { renderCards, cleanupCards } from './views/cards.js';
 import { renderCram } from './views/cram.js';
+import { renderDiet } from './views/diet.js';
+import { renderFitness } from './views/fitness.js';
 import { renderSettings } from './views/settings.js';
 import { mountPomodoro } from './components/pomodoro.js';
 import { mountSlideDrawer } from './components/slide-drawer.js';
@@ -97,6 +99,10 @@ async function route() {
     renderCards(mainEl, { data, store, subjectId: segs[1] || null, query });
   } else if (tab === 'cram') {
     await renderCram(mainEl, { data, store, subjectId: segs[1] || null });
+  } else if (tab === 'diet') {
+    renderDiet(mainEl, { store, subTab: segs[1] || 'today', dateParam: query?.date || null });
+  } else if (tab === 'fitness') {
+    renderFitness(mainEl, { store });
   } else if (tab === 'settings') {
     renderSettings(mainEl, { data, store, applyTheme });
   } else {

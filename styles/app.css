@@ -181,12 +181,21 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
 .brand-title { font-weight: 700; font-size: 0.96rem; letter-spacing: -0.01em; line-height: 1.2; }
 .brand-sub { font-size: 0.66rem; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin-top: 1px; }
 
-.side-nav { display: flex; flex-direction: column; gap: 2px; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.nav-group-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 10px 11px 3px;
+  user-select: none;
+}
 .side-nav a {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 11px;
   border-radius: 9px;
   font-size: 0.9rem;
@@ -261,12 +270,14 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 50px;
+  flex: 1;
+  min-width: 0;
   min-height: 46px;
+  padding: 2px 1px;
   border-radius: 9px;
   gap: 3px;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 500;
 }
 .bottom-nav a em { font-style: normal; }
@@ -345,7 +356,9 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
   gap: 2px;
   max-width: 100%;
   overflow-x: auto;
+  scrollbar-width: none;
 }
+.seg::-webkit-scrollbar { display: none; }
 .seg button {
   display: inline-flex; align-items: center; gap: 5px;
   min-height: 32px; padding: 0 12px; border: none; border-radius: 7px;
@@ -360,12 +373,18 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
   font-weight: 600;
   box-shadow: var(--shadow-sm);
 }
+html[data-theme="graphite"] .seg button.active,
+html[data-theme="graphite"] .side-nav a.active {
+  background: var(--surface-hover);
+  color: var(--text);
+}
 
 .pill-soft {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 2px 9px; border-radius: 6px;
   background: var(--accent-soft); color: var(--accent);
   font-size: 0.76rem; font-weight: 600;
+  white-space: nowrap; flex-shrink: 0;
 }
 .sub-badge {
   display: inline-flex; align-items: center; gap: 6px;
@@ -501,6 +520,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
   min-height: 32px; padding: 0 10px; border-radius: 7px;
   border: 1px solid var(--border-strong); background: var(--surface);
   font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0;
 }
 .done-toggle .check-box {
   width: 16px; height: 16px; border-radius: 4px;
@@ -693,6 +713,8 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.3; letter-spacing: -0.02em; font-weig
 .cal-task-dots { display: flex; gap: 3px; margin-top: auto; }
 .cal-task-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .cal-task-dots i.done { background: var(--good); }
+.cal-task-dots i.diet { background: #15803D; }
+.cal-task-dots i.fit { background: #D97706; }
 .cal-legend { display: flex; gap: 14px; margin-top: 12px; font-size: 0.75rem; color: var(--muted); }
 .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .leg { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
@@ -1371,6 +1393,336 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
 }
 
 /* ==========================================================================
+   每日食谱与采购 + 运动健身预留模块 + 首页/日历联动卡片
+   ========================================================================== */
+.sm-chip { min-height: 28px; padding: 0 9px; font-size: 0.76rem; }
+.tab-badge {
+  display: inline-grid; place-items: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 0.7rem; font-weight: 700;
+}
+.seg button.active .tab-badge { background: var(--accent); color: var(--accent-fg); }
+
+/* 首页右侧：今日食谱与运动位 */
+.today-meal-list { display: flex; flex-direction: column; gap: 5px; }
+.today-meal-row {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 7px 9px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-sub);
+  cursor: pointer; text-align: left; font-size: 0.83rem;
+  transition: border-color 0.13s, background 0.13s;
+}
+.today-meal-row:hover { border-color: var(--border-strong); background: var(--surface); }
+.today-meal-row.done { opacity: 0.58; }
+.today-meal-row.done .today-meal-title { text-decoration: line-through; }
+.mini-chk {
+  width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;
+  border: 1.5px solid var(--border-strong); background: var(--surface);
+  display: grid; place-items: center; font-size: 0.68rem; color: #fff;
+}
+.today-meal-row.done .mini-chk { background: var(--good); border-color: var(--good); }
+.today-meal-lbl {
+  font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+  background: var(--rail); color: var(--text-soft); flex-shrink: 0;
+}
+.today-meal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.today-diet-foot {
+  display: flex; flex-direction: column; gap: 7px;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}
+.today-water-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.today-fit-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.today-fit-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
+.today-fit-card.is-done { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+
+/* 日历右侧：食谱与运动联动行 */
+.cal-lifestyle-strip { display: flex; flex-direction: column; gap: 6px; }
+.cal-life-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 9px;
+  background: var(--surface-sub); border: 1px solid var(--border);
+  transition: border-color 0.13s, background 0.13s;
+}
+.cal-life-row:hover { border-color: var(--border-strong); background: var(--surface); }
+.cal-life-ico {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: var(--rail); color: var(--accent);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.cal-life-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cal-life-main strong { font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 每日食谱主视图 */
+.diet-banner-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.diet-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.nutrition-card {
+  padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.nutrition-left { display: flex; align-items: center; gap: 14px; }
+.macro-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.macro-row { display: flex; flex-direction: column; gap: 4px; }
+.macro-head { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-soft); }
+.macro-head strong { color: var(--text); font-weight: 650; }
+.macro-head strong span { color: var(--muted); font-weight: 500; }
+.macro-bar { height: 6px; border-radius: 99px; background: var(--rail); overflow: hidden; }
+.macro-bar div { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+.water-card {
+  padding: 18px 20px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+}
+.water-cups { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.water-cup {
+  aspect-ratio: 1; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-sub);
+  color: var(--muted); display: grid; place-items: center; cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
+}
+.water-cup:hover { border-color: var(--accent); color: var(--accent); }
+.water-cup:active { transform: scale(0.92); }
+.water-cup.filled {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+.water-actions { display: flex; gap: 8px; }
+
+.meals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.meal-card {
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 10px;
+  transition: border-color 0.14s, opacity 0.14s;
+}
+.meal-card:hover { border-color: var(--border-strong); }
+.meal-card.is-done { opacity: 0.68; }
+.meal-card.is-done .meal-title { text-decoration: line-through; color: var(--muted); }
+.meal-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.meal-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.meal-slot-badge {
+  font-size: 0.76rem; font-weight: 700; padding: 2px 9px; border-radius: 6px;
+  background: var(--text); color: var(--bg);
+}
+.macro-pill {
+  font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 6px;
+  background: var(--surface-sub); border: 1px solid var(--border); color: var(--text-soft);
+}
+.macro-pill.protein {
+  background: var(--good-soft);
+  border-color: color-mix(in srgb, var(--good) 28%, transparent);
+  color: var(--good);
+}
+.meal-title { font-size: 1.06rem; }
+.meal-items {
+  margin: 0; padding-left: 1.2em;
+  display: flex; flex-direction: column; gap: 3px;
+  font-size: 0.9rem; color: var(--text-soft);
+}
+.meal-prep {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 8px 11px; border-radius: 8px;
+  background: var(--surface-sub); border-left: 2.5px solid var(--accent);
+  font-size: 0.82rem; color: var(--text-soft); line-height: 1.55;
+}
+.meal-prep .ico { color: var(--accent); margin-top: 2px; }
+.meal-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: auto; padding-top: 4px;
+}
+.meal-user-note {
+  padding: 7px 10px; border-radius: 8px;
+  background: var(--star-soft); color: var(--text);
+  font-size: 0.82rem;
+}
+.meal-note-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.meal-note-form input {
+  flex: 1; min-width: 150px; min-height: 34px; padding: 0 10px;
+  border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-sub);
+  font-size: 0.84rem; outline: none;
+}
+.meal-note-form input:focus { border-color: var(--accent); background: var(--surface); }
+
+/* 一周总览 */
+.info-strip {
+  padding: 15px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.week-day-card { padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; }
+.week-day-card.is-today { border-color: var(--accent); box-shadow: var(--shadow); }
+.week-day-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.week-day-name { font-weight: 700; font-size: 0.98rem; }
+.week-day-kcal { text-align: right; flex-shrink: 0; }
+.week-day-kcal strong { display: block; font-size: 1rem; color: var(--accent); line-height: 1.1; }
+.week-day-kcal span { font-size: 0.72rem; color: var(--muted); }
+.week-meal-list { display: flex; flex-direction: column; gap: 6px; }
+.week-meal-row {
+  display: flex; align-items: center; gap: 7px; font-size: 0.84rem;
+  padding: 5px 8px; border-radius: 7px; background: var(--surface-sub);
+}
+.week-meal-lbl {
+  font-size: 0.7rem; font-weight: 700; color: var(--muted); width: 24px; flex-shrink: 0;
+}
+.week-meal-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-day-foot { margin-top: auto; padding-top: 2px; }
+
+/* 采购清单 */
+.customs-alert {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 13px 16px; margin-bottom: 14px; border-radius: 12px;
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  font-size: 0.85rem; line-height: 1.55; color: var(--text);
+}
+.customs-alert .ico { color: var(--warn); margin-top: 2px; }
+.shop-toolbar {
+  padding: 15px 16px; margin-bottom: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.shop-toolbar-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.shop-add-form { margin-bottom: 0; }
+.shop-qty-input { max-width: 130px; min-width: 90px !important; flex: 0 1 120px !important; }
+.shop-zones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.shop-zone-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.shop-zone-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.shop-zone-title { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.shop-zone-title h2 { font-size: 1.04rem; }
+.zone-pill {
+  font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+}
+.zone-pill.hengqin { background: var(--accent-soft); color: var(--accent); }
+.zone-pill.macau { background: var(--good-soft); color: var(--good); }
+.shop-cat { display: flex; flex-direction: column; gap: 6px; }
+.shop-cat-title {
+  font-size: 0.76rem; font-weight: 700; color: var(--muted);
+  padding: 4px 2px 2px; border-bottom: 1px solid var(--border);
+}
+.shop-items { display: flex; flex-direction: column; gap: 5px; }
+.shop-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 10px; border-radius: 9px;
+  background: var(--surface-sub); border: 1px solid var(--border);
+  transition: opacity 0.14s, border-color 0.13s;
+}
+.shop-row:hover { border-color: var(--border-strong); }
+.shop-row.checked { opacity: 0.48; }
+.shop-row.checked .shop-name { text-decoration: line-through; }
+.shop-check { margin-top: 2px; }
+.shop-row.checked .shop-check { background: var(--good); border-color: var(--good); }
+.shop-main { flex: 1; min-width: 0; cursor: pointer; }
+.shop-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.shop-name { font-weight: 600; font-size: 0.9rem; }
+.shop-qty {
+  font-size: 0.76rem; font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); padding: 1px 7px; border-radius: 5px; white-space: nowrap;
+}
+.shop-note { font-size: 0.78rem; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+
+/* 控腹与备菜技巧 */
+.target-card { padding: 18px 20px; margin-bottom: 16px; }
+.tips-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tip-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.tip-num { font-size: 0.76rem; font-weight: 800; color: var(--accent); letter-spacing: 0.06em; }
+.tip-card h3 { font-size: 1rem; }
+.tip-card p { margin: 0; font-size: 0.88rem; color: var(--text-soft); line-height: 1.65; }
+
+/* 运动健身预留模块 */
+.fit-stats { margin-bottom: 16px; }
+.fit-today-card {
+  padding: 18px 20px; margin-bottom: 18px;
+  border-left: 4px solid var(--accent);
+}
+.fit-today-card.is-done { border-left-color: var(--good); }
+.fit-today-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.fit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.fit-reserved-hint {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 12px 14px; margin-bottom: 12px; border-radius: 10px;
+  background: var(--surface-sub); border: 1px dashed var(--border-strong);
+  font-size: 0.84rem; color: var(--text-soft); line-height: 1.55;
+}
+.fit-reserved-hint .ico { color: var(--accent); margin-top: 2px; }
+.fit-slots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.fit-slot-card {
+  padding: 14px 15px; display: flex; flex-direction: column; gap: 7px;
+}
+.fit-slot-card.type-reserved { border-style: dashed; background: var(--surface-sub); }
+.fit-slot-card.type-strength { border-left: 3.5px solid var(--accent); }
+.fit-slot-card.type-cardio { border-left: 3.5px solid var(--good); }
+.fit-slot-card.is-today { border-color: var(--accent); border-style: solid; box-shadow: var(--shadow-sm); }
+.fit-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fit-slot-day { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fit-type-badge {
+  font-size: 0.7rem; font-weight: 600; padding: 1px 7px; border-radius: 5px;
+  background: var(--rail); color: var(--text-soft);
+}
+.fit-type-badge.type-reserved { background: var(--warn-soft); color: var(--warn); }
+.fit-type-badge.type-strength { background: var(--accent-soft); color: var(--accent); }
+.fit-type-badge.type-cardio { background: var(--good-soft); color: var(--good); }
+.fit-slot-title { font-size: 0.96rem; }
+.fit-slot-note { margin: 0; font-size: 0.81rem; color: var(--muted); line-height: 1.5; }
+.fit-edit-form { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.fit-edit-form input, .fit-edit-form select, .fit-edit-form textarea {
+  width: 100%; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: var(--surface);
+  font-size: 0.84rem; outline: none;
+}
+.fit-edit-form input:focus, .fit-edit-form textarea:focus { border-color: var(--accent); }
+.fit-edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+.body-log-form { display: flex; flex-direction: column; gap: 8px; }
+.body-log-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.body-log-inputs label:first-child { grid-column: 1 / -1; }
+.body-log-inputs label { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; color: var(--muted); }
+.body-log-inputs input, .body-log-foot input {
+  width: 100%; min-height: 36px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: var(--surface-sub); font-size: 0.84rem; outline: none;
+}
+.body-log-inputs input:focus, .body-log-foot input:focus { border-color: var(--accent); background: var(--surface); }
+.body-log-foot { display: flex; gap: 7px; }
+.body-log-foot input { flex: 1; }
+.trend-spark {
+  padding: 10px 12px; border-radius: 10px;
+  background: var(--surface-sub); border: 1px solid var(--border);
+}
+.trend-spark svg { width: 100%; height: 58px; display: block; }
+.body-log-list { display: flex; flex-direction: column; gap: 6px; }
+.body-log-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 9px;
+  background: var(--surface-sub); border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.body-log-vals { margin-left: 8px; color: var(--text-soft); font-weight: 600; }
+
+/* ==========================================================================
    响应式适配：iPad 横屏 / 竖屏 / 手机
    ========================================================================== */
 @media (max-width: 1100px) {
@@ -1388,6 +1740,9 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
 @media (max-width: 1040px) {
   .today-grid { grid-template-columns: 1fr; }
   .cal-layout { grid-template-columns: 1fr; }
+  .diet-summary-grid { grid-template-columns: 1fr; }
+  .shop-zones-grid { grid-template-columns: 1fr; }
+  .fit-layout { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 899px) {
@@ -1404,6 +1759,9 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
   }
   .reader-article { padding: 18px 16px 32px; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .meals-grid { grid-template-columns: 1fr; }
+  .tips-grid { grid-template-columns: 1fr; }
+  .fit-slots-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
@@ -1414,4 +1772,8 @@ h2 .slide-ref, h3 .slide-ref { font-size: 0.72rem; margin-left: 6px; vertical-al
   .flashcard-face { padding: 18px; }
   .front-content { font-size: 1.2rem; }
   .heatmap-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .macro-list { grid-template-columns: 1fr; }
+  .seg button { padding: 0 9px; font-size: 0.78rem; gap: 4px; }
+  .body-log-inputs { grid-template-columns: 1fr 1fr; }
+  .body-log-inputs label:first-child { grid-column: 1 / -1; }
 }

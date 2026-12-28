@@ -1,13 +1,15 @@
 // 「今天」视图：每日复习时间轴 + 习惯打卡 + 优先级待办 + 一键顺延 + 14 天热力条。
 import {
   dateKey, shiftDate, formatDateCN, shortDate, nextExam, examStatus,
-  sessionsOn, nextPlannedDate, formatDuration, greetingCN,
+  sessionsOn, nextPlannedDate, formatDuration, greetingCN, isoWeekday,
 } from '../dates.js';
 import { docUrl, go } from '../router.js';
 import { esc, progressRing, sparkle, subjectMap, checkProgress, subPill, toast } from '../ui.js';
 import { cardStats } from '../fsrs.js';
 import { habitStreak, heatmapDays } from '../quiz.js';
 import { icon } from '../icons.js';
+import { DIET_PROFILE, MEAL_SLOTS, WEEK_MEALS, dayTotals } from '../diet-data.js';
+import { getFitnessSlot } from './fitness.js';
 
 let showAddHabit = false;
 
@@ -36,6 +38,24 @@ export function renderToday(container, { data, store, date, pomo }) {
   const cStats = cardStats(data.cards, st.cards, now);
   const wrongCount = Object.keys(st.wrongs || {}).length;
   const miniHeat = heatmapDays(st.activity, today, 14);
+
+  // 当日食谱与运动预留状态
+  const wd = isoWeekday(activeDate);
+  const dayMealsPlan = WEEK_MEALS[wd] || WEEK_MEALS[1];
+  const dayMealTotals = dayTotals(wd);
+  let mealsDoneCount = 0;
+  let eatenKcal = 0;
+  let eatenProtein = 0;
+  for (const slot of MEAL_SLOTS) {
+    if (store.isMealDone(activeDate, slot.id)) {
+      mealsDoneCount++;
+      eatenKcal += dayMealsPlan.meals[slot.id]?.kcal || 0;
+      eatenProtein += dayMealsPlan.meals[slot.id]?.protein || 0;
+    }
+  }
+  const waterCups = store.getWater(activeDate);
+  const fitSlot = getFitnessSlot(store, wd);
+  const fitDone = store.isWorkoutDone(activeDate);
 
   // 倒计时条
   let countdownHtml = '';
@@ -275,6 +295,8 @@ export function renderToday(container, { data, store, date, pomo }) {
               <select name="tag" aria-label="分类">
                 <option value="日常">日常</option>
                 <option value="学习">学习</option>
+                <option value="饮食">饮食</option>
+                <option value="健身">健身</option>
                 <option value="生活">生活</option>
               </select>
               <button type="submit" class="btn primary sm">添加</button>
@@ -284,6 +306,50 @@ export function renderToday(container, { data, store, date, pomo }) {
         </div>
 
         <aside class="today-side stack">
+          <div class="card side-card today-diet-card">
+            <div class="side-card-head">
+              <h3>${icon('utensils', { size: 15 })} ${isToday ? '今日食谱' : '当日食谱'}</h3>
+              <a class="link-soft small" href="#/diet?date=${activeDate}">详情与采购 →</a>
+            </div>
+            <div class="today-meal-list">
+              ${MEAL_SLOTS.map((slot) => {
+                const m = dayMealsPlan.meals[slot.id];
+                const done = store.isMealDone(activeDate, slot.id);
+                return `
+                  <button class="today-meal-row ${done ? 'done' : ''}" data-today-meal="${slot.id}">
+                    <span class="mini-chk">${done ? '✓' : ''}</span>
+                    <span class="today-meal-lbl">${slot.label.replace('下午', '')}</span>
+                    <span class="today-meal-title">${esc(m.title)}</span>
+                    <span class="muted small num">${m.protein}g</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="today-diet-foot">
+              <div class="muted small num">已吃 <strong>${eatenKcal}</strong>/${dayMealTotals.kcal} kcal · 蛋白 <strong>${eatenProtein}g</strong></div>
+              <div class="today-water-bar">
+                <span class="muted small num">${icon('droplet', { size: 13 })} 饮水 ${waterCups}/${DIET_PROFILE.waterCupsGoal} 杯</span>
+                <button class="chip sm-chip" id="btn-today-water">+1杯</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card side-card today-fit-card ${fitDone ? 'is-done' : ''}">
+            <div class="side-card-head">
+              <h3>${icon('dumbbell', { size: 15 })} 运动健身位</h3>
+              <a class="link-soft small" href="#/fitness">查看课表 →</a>
+            </div>
+            <div class="today-fit-body">
+              <div>
+                <div class="today-fit-title">${esc(fitSlot.title)}</div>
+                <div class="muted small">${fitSlot.type === 'reserved' ? '预留力量位 · 可自由打卡散步/自重' : esc(fitSlot.duration || '轻恢复')}</div>
+              </div>
+              <button class="done-toggle ${fitDone ? 'checked' : ''}" id="btn-today-fit">
+                <span class="check-box">${fitDone ? '✓' : ''}</span>
+                <span>${fitDone ? '已练' : '打卡'}</span>
+              </button>
+            </div>
+          </div>
+
           <div class="card side-card">
             <div class="side-card-head">
               <h3>${icon('cards', { size: 15 })} 翻卡与速测</h3>
@@ -390,5 +456,36 @@ export function renderToday(container, { data, store, date, pomo }) {
       store.deleteTask(btn.dataset.delTask);
       renderToday(container, { data, store, date: activeDate, pomo });
     });
+  });
+
+  container.querySelectorAll('[data-today-meal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const done = store.toggleMeal(activeDate, btn.dataset.todayMeal);
+      if (done) {
+        const r = btn.getBoundingClientRect();
+        sparkle(r.left + r.width / 2, r.top, '#15803D', 8);
+      }
+      renderToday(container, { data, store, date: activeDate, pomo });
+    });
+  });
+
+  container.querySelector('#btn-today-water')?.addEventListener('click', (e) => {
+    const next = store.addWater(activeDate, 1);
+    if (next === DIET_PROFILE.waterCupsGoal) {
+      const r = e.currentTarget.getBoundingClientRect();
+      sparkle(r.left + r.width / 2, r.top, '#2563EB', 10);
+      toast('今日饮水已达标！');
+    }
+    renderToday(container, { data, store, date: activeDate, pomo });
+  });
+
+  container.querySelector('#btn-today-fit')?.addEventListener('click', (e) => {
+    const on = store.toggleWorkout(activeDate, { title: fitSlot.title });
+    if (on) {
+      const r = e.currentTarget.getBoundingClientRect();
+      sparkle(r.left + r.width / 2, r.top, '#15803D', 10);
+      toast('运动已打卡');
+    }
+    renderToday(container, { data, store, date: activeDate, pomo });
   });
 }

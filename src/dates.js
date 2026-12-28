@@ -41,6 +41,12 @@ export function weekdayCN(key) {
   return `周${WEEKDAYS[parseDateKey(key).getDay()]}`;
 }
 
+/** ISO 星期：周一=1 .. 周日=7 */
+export function isoWeekday(key) {
+  const d = parseDateKey(key).getDay();
+  return d === 0 ? 7 : d;
+}
+
 /** 解析形如 '2026-12-31T10:00' 的本地时间字符串 */
 export function parseLocalDateTime(iso) {
   const [datePart, timePart = '00:00'] = String(iso).split('T');
