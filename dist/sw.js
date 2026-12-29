@@ -1,6 +1,6 @@
 // Service Worker 模板：build-content.mjs 会填入版本号与预缓存清单。
 // 策略：静态重资源（字体/图标/第三方库）缓存优先；网页与脚本数据有网优先拉新、断网自动回退本地缓存。
-const CACHE_NAME = 'final-review-uuqd2p';
+const CACHE_NAME = 'final-review-zj1vgn';
 const PRECACHE = [
  "./",
  "index.html",

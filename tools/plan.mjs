@@ -29,11 +29,12 @@ export const plan = [
     { doc: 'acc-checklist', heading: 'A. 三大类核心会计分录' },
   ], { tip: '先看白话精讲搞懂分批/分步/CVP/差异口诀，再熟记三大类必背会计分录。' }),
 
-  S('micro1', '2026-12-29', 'micro', '期中后重点 Ch6–9、11 + 画图', 150, [
-    { doc: 'micro-guide', heading: '1. 试卷结构与分值' },
+  S('micro1', '2026-12-29', 'micro', '官方新范围 100 词雷达 + 期中后 54 词与 4 大必考模型', 150, [
+    { doc: 'micro-vocab', heading: '一、命题重心雷达' },
+    { doc: 'micro-vocab', heading: '二、S 级期中后核心 54 词' },
     { doc: 'micro-guide', heading: '二、绝对重点章节深度精讲' },
     { doc: 'micro-formulas', heading: '第二部分' },
-  ], { tip: '期末偏重期中后章节。每张图自己在纸上画一遍。' }),
+  ], { tip: '老师已把 615 词砍到官方 100 词（期中后 54 词）！优先吃透 4 大模型：Ch.6–7 竞争/停产/限价 DWL、Ch.8 垄断与价格歧视（独占 4 词）、Ch.9 博弈矩阵与承诺、Ch.11 外部性与科斯定理。' }),
 
   S('bc3', '2026-12-30', 'bc', '选择题通览 + 考前自测终检', 150, [
     { doc: 'bc-focus', heading: '一、试卷结构' },
@@ -62,10 +63,12 @@ export const plan = [
     { doc: 'law-checklist', heading: '二、高频跨章对比速查表' },
   ], { tip: '先读白话精讲理顺澳门法/中国法/美国法/CISG 区别，再刷跨章对比表（高频必背宝库）。' }),
 
-  S('micro2', '2027-01-03', 'micro', '长题答题套路 + 100 核心词卡', 150, [
+  S('micro2', '2027-01-03', 'micro', '4 大长题实战 + 官方 100 词三轮速刷', 150, [
     { doc: 'micro-guide', heading: '四、三大题型考场实战' },
-    { doc: 'micro-vocab', heading: '一、S 级' },
-  ], { tip: '长题 40 分。词卡直接去「翻卡与速测」页刷，比干看快。' }),
+    { doc: 'micro-vocab', heading: '二、S 级期中后核心 54 词' },
+    { doc: 'micro-vocab', heading: '三、A 级期中前基础 46 词' },
+    { doc: 'micro-vocab', heading: '四、配合老师新空白表的高效三轮自测路径' },
+  ], { tip: '长题 40 分，紧扣新 100 词锁定的 4 大主干模型。全部官方 100 词已同步进「翻卡与速测」，按三轮路径 40 分钟刷完。' }),
 
   S('fin3', '2027-01-04', 'fin', '公式 + 计算器按键速查 + 课件勘误终检', 120, [
     { doc: 'fin-checklist', heading: '三、核心公式' },
@@ -74,10 +77,11 @@ export const plan = [
   ], { when: '白天', tip: '晚上 7 点考试。下午别学太晚，过完公式表和 TI BA II+ 按键就休息。' }),
   { id: 'exam-fin', date: '2027-01-04', subject: 'fin', kind: 'exam', title: '财务学原理 期末考试', start: '19:00', end: '22:00' },
 
-  S('micro3', '2027-01-05', 'micro', '公式与画图速查', 90, [
+  S('micro3', '2027-01-05', 'micro', '考前终检：公式画图 + 28 组符号 + 100 词防混清单', 90, [
     { doc: 'micro-formulas', heading: '第一部分' },
     { doc: 'micro-formulas', heading: '第零部分' },
-  ], { when: '上午', tip: '考前过一遍公式表和符号，不再学新东西。' }),
+    { doc: 'micro-vocab', heading: '四、配合老师新空白表的高效三轮自测路径' },
+  ], { when: '上午', tip: '考前过一遍 28 组符号、核心公式与成对易混词（1 vs 13、9 vs 88、33 vs 15、66 vs 94），不再学新东西。' }),
   { id: 'exam-micro', date: '2027-01-05', subject: 'micro', kind: 'exam', title: '微观经济学 期末考试', start: '15:00', end: '18:00' },
   S('psy2', '2027-01-05', 'psy', '群体动力 & 组织发展 + 易混概念辨析', 60, [
     { doc: 'psy-guide', heading: '三、第二层：群体动力' },

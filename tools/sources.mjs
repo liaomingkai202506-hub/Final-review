@@ -40,8 +40,9 @@ export const cramSheets = {
     ],
   },
   micro: {
-    subtitle: '28 组官方符号 · 核心公式判定条件 · 选择题十大避坑',
+    subtitle: '老师官方 100 词雷达 · 28 组官方符号 · 核心公式 · 选择题十大避坑',
     sections: [
+      { doc: 'micro-vocab', heading: '一、命题重心雷达' },
       { doc: 'micro-formulas', heading: '第零部分' },
       { doc: 'micro-formulas', heading: '第一部分' },
       { doc: 'micro-guide', heading: '1. 选择题' },
@@ -82,12 +83,12 @@ export const docs = [
   { id: 'fin-checklist', subject: 'fin', title: '逐章勾选清单（课件对齐）', src: SRC + 'fin-checklist.md',
     cards: ['三、核心公式', '五、考场 10 大高频丢分陷阱'] },
 
+  { id: 'micro-vocab', subject: 'micro', title: '老师官方 100 词新范围与考点雷达', src: SRC + 'micro-vocab.md',
+    cards: ['二、S 级期中后核心 54 词', '三、A 级期中前基础 46 词'] },
   { id: 'micro-guide', subject: 'micro', title: '高频考点精讲手册', src: SRC + 'micro-guide.md',
     cards: ['1. 选择题'] },
   { id: 'micro-formulas', subject: 'micro', title: '公式与画图速查表', src: SRC + 'micro-formulas.md',
     cards: ['第零部分', '第一部分'] },
-  { id: 'micro-vocab', subject: 'micro', title: '核心词卡 100 词', src: SRC + 'micro-vocab.md',
-    cards: ['一、S 级', '二、A 级'] },
 
   { id: 'psy-guide', subject: 'psy', title: '白话精讲与案例套路', src: GUIDES + 'psy-guide.md' },
   { id: 'psy-checklist', subject: 'psy', title: '分章勾选清单', src: SRC + 'psy-checklist.md',
