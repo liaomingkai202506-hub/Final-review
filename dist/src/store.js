@@ -14,6 +14,8 @@ function normalizeTheme(t) {
 export function defaultState() {
   return {
     v: 2,
+    updatedAt: '',
+    syncRev: '',
     checks: {},     // checkId -> true
     sessions: {},   // sessionId -> true
     cards: {},      // cardId -> serialized FSRS Card
@@ -54,13 +56,15 @@ export function defaultState() {
   };
 }
 
-function mergeSafe(raw) {
+export function mergeSafe(raw) {
   const def = defaultState();
   if (!raw || typeof raw !== 'object') return def;
   const prefs = { ...def.prefs, ...(raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {}) };
   prefs.theme = normalizeTheme(prefs.theme);
   return {
     v: 2,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    syncRev: typeof raw.syncRev === 'string' ? raw.syncRev : '',
     checks: raw.checks && typeof raw.checks === 'object' ? { ...raw.checks } : {},
     sessions: raw.sessions && typeof raw.sessions === 'object' ? { ...raw.sessions } : {},
     cards: raw.cards && typeof raw.cards === 'object' ? { ...raw.cards } : {},
@@ -111,9 +115,12 @@ export function createStore(storage = globalThis.localStorage) {
   }
 
   const listeners = new Set();
-  const persist = () => {
+  const persist = (meta = { origin: 'local' }) => {
+    if (meta.origin !== 'remote') {
+      state.updatedAt = new Date().toISOString();
+    }
     try { storage?.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* quota */ }
-    for (const fn of listeners) fn(state);
+    for (const fn of listeners) fn(state, meta);
   };
   const bumpActivity = (pts = 1, day = dateKey()) => {
     state.activity[day] = (state.activity[day] || 0) + pts;
@@ -434,7 +441,12 @@ export function createStore(storage = globalThis.localStorage) {
       const parsed = JSON.parse(text);
       if (!parsed || typeof parsed !== 'object') throw new Error('无效的备份文件');
       state = mergeSafe(parsed);
-      persist();
+      persist({ origin: 'local' });
+      return state;
+    },
+    applyRemoteState(remoteObj) {
+      state = mergeSafe(remoteObj);
+      persist({ origin: 'remote' });
       return state;
     },
     reset(scope = 'all') {

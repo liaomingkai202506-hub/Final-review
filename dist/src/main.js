@@ -12,8 +12,9 @@ import { renderFitness } from './views/fitness.js';
 import { renderSettings } from './views/settings.js';
 import { mountPomodoro } from './components/pomodoro.js';
 import { mountSlideDrawer } from './components/slide-drawer.js';
+import { createGistSync } from './sync.js';
 import { nextExam } from './dates.js';
-import { THEMES } from './ui.js';
+import { THEMES, toast } from './ui.js';
 import { icon } from './icons.js';
 
 const store = createStore();
@@ -24,8 +25,27 @@ const moreBtnEl = document.getElementById('btn-mobile-more');
 const MORE_TABS = new Set(['calendar', 'cards', 'cram', 'settings']);
 let data = null;
 let pomo = null;
+let sync = null;
 let moreOpen = false;
 let currentTab = 'today';
+
+function syncStatusText(s) {
+  if (!s || !s.configured) return { cls: 'off', label: '云同步 · 未开启', ico: 'cloudOff' };
+  if (s.status === 'syncing') return { cls: 'syncing', label: '云同步 · 同步中…', ico: 'cloud' };
+  if (s.status === 'error') return { cls: 'error', label: '云同步 · 离线重试', ico: 'cloudOff' };
+  if (s.dirty) return { cls: 'dirty', label: '云同步 · 待上传', ico: 'cloud' };
+  return { cls: 'ok', label: '云同步 · 已同步', ico: 'cloud' };
+}
+
+function renderSidebarSync() {
+  const el = document.getElementById('sidebar-sync');
+  if (!el) return;
+  const s = sync?.getStatus();
+  const meta = syncStatusText(s);
+  el.className = `side-sync st-${meta.cls}`;
+  el.innerHTML = `<span class="sync-dot"></span><span>${meta.label}</span>${icon(meta.ico, { size: 14 })}`;
+  el.title = s?.configured ? `已绑定 @${s.owner || 'GitHub'} · 点击立即同步` : '点击前往开启多设备云同步';
+}
 
 function mountNavIcons() {
   document.querySelectorAll('[data-ico]').forEach((el) => {
@@ -114,7 +134,12 @@ function renderMoreSheet() {
           </a>`).join('')}
       </div>
       <div class="more-tools">
-        <button type="button" class="btn ghost sm" id="more-open-pomo">${icon('clock', { size: 15 })} 打开专注计时</button>
+        <div class="more-tool-btns">
+          <button type="button" class="btn ghost sm" id="more-open-pomo">${icon('clock', { size: 15 })} 计时</button>
+          <button type="button" class="btn ghost sm more-sync-btn st-${syncStatusText(sync?.getStatus()).cls}" id="more-sync-btn">
+            <span class="sync-dot"></span>${sync?.getStatus().configured ? '云同步' : '开启同步'}
+          </button>
+        </div>
         <div class="theme-dots-row" aria-label="切换纸张主题">
           ${THEMES.map((t) => `
             <button type="button" class="theme-dot ${curTheme === t.id ? 'active' : ''}" data-sheet-theme="${t.id}"
@@ -131,6 +156,20 @@ function renderMoreSheet() {
   moreSheetEl.querySelector('#more-open-pomo')?.addEventListener('click', () => {
     closeMoreSheet();
     pomo?.open();
+  });
+  moreSheetEl.querySelector('#more-sync-btn')?.addEventListener('click', async () => {
+    const s = sync?.getStatus();
+    if (!s?.configured) {
+      closeMoreSheet();
+      location.hash = '#/settings';
+      return;
+    }
+    const r = await sync.syncNow();
+    if (r.action === 'error') toast(`同步失败：${r.error}`);
+    else if (r.action === 'pulled') toast('已拉取云端最新进度');
+    else if (r.action === 'merged') toast('已智能合并双端进度');
+    else if (r.action === 'pushed') toast('已同步到云端');
+    else toast('已是最新，无需同步');
   });
   moreSheetEl.querySelectorAll('[data-sheet-theme]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -190,7 +229,7 @@ async function route() {
   } else if (tab === 'fitness') {
     renderFitness(mainEl, { store });
   } else if (tab === 'settings') {
-    renderSettings(mainEl, { data, store, applyTheme });
+    renderSettings(mainEl, { data, store, applyTheme, sync });
   } else {
     renderToday(mainEl, { data, store, date: null, pomo });
   }
@@ -205,6 +244,39 @@ async function boot() {
   pomo = mountPomodoro(pomoEl, store);
   mountSlideDrawer(document.getElementById('slide-drawer-root'), () => data);
 
+  sync = createGistSync(store, {
+    onRemoteApplied() {
+      applyTheme();
+      if (data) route();
+    },
+  });
+  sync.subscribe(() => {
+    renderSidebarSync();
+    if (moreOpen) renderMoreSheet();
+    if (currentTab === 'settings' && data) {
+      const box = document.getElementById('sync-live-status');
+      const typing = document.activeElement?.matches?.('input, textarea');
+      if (box && !typing) renderSettings(mainEl, { data, store, applyTheme, sync });
+    }
+  });
+  renderSidebarSync();
+
+  document.getElementById('sidebar-sync')?.addEventListener('click', async () => {
+    const s = sync.getStatus();
+    if (!s.configured) { location.hash = '#/settings'; return; }
+    const r = await sync.syncNow();
+    if (r.action === 'error') toast(r.error);
+    else if (r.action === 'pulled') toast('已拉取云端最新进度');
+    else if (r.action === 'merged') toast('已合并双端进度并上传');
+    else if (r.action === 'pushed') toast('已同步到云端');
+    else toast('云端已是最新');
+  });
+
+  window.addEventListener('online', () => sync.autoPullIfDue(true));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) sync.autoPullIfDue(false);
+  });
+
   try {
     const res = await fetch('content/data.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -213,12 +285,24 @@ async function boot() {
     window.addEventListener('hashchange', route);
     if (!location.hash) location.hash = '#/today';
     else await route();
+    // 启动后静默检查一次云端最新进度
+    sync.autoPullIfDue(true);
   } catch (err) {
     mainEl.innerHTML = `<section class="page"><div class="card" style="padding:24px"><h2>数据加载失败</h2><p class="muted">${err.message}</p></div></section>`;
   }
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) {
+        reloaded = true;
+        location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
   }
 }
 
